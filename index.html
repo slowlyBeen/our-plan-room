@@ -310,9 +310,9 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
 </div>
 <div class="gate" id="gate" hidden><section class="card">
   <div class="sec"><h2 class="h" style="font-size:28px">우리의 계획 노트</h2><span class="tag">둘만 보는 곳</span></div>
-  <p style="margin:0 0 12px" id="g-lead">비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.</p>
-  <input class="field" id="g-p1" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
-  <input class="field" id="g-p2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더" aria-label="비밀번호 확인" hidden style="margin-top:8px">
+  <p style="margin:0 0 12px" id="g-lead">숫자 6자리 비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.</p>
+  <input class="field" id="g-p1" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="숫자 6자리" aria-label="비밀번호 숫자 6자리">
+  <input class="field" id="g-p2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="한 번 더" aria-label="비밀번호 확인" hidden style="margin-top:8px">
   <p class="hint" style="margin:12px 0 6px">누가 쓰는 기기예요? (저장한 사람 표시용)</p>
   <div class="seg" role="group" aria-label="누구"><button class="btn sub" type="button" data-me="나">나</button><button class="btn sub" type="button" data-me="짝꿍">짝꿍</button></div>
   <button class="btn" type="button" id="g-go" style="width:100%;margin-top:14px">들어가기</button>
@@ -562,16 +562,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='b-reset'){const prev=JSON.stringify(S);S=blank();render();toast('전부 지웠어요',()=>{S=norm(JSON.parse(prev))})}});
 $('t-new').addEventListener('keydown',e=>{if(e.key==='Enter')$('t-add').click()});
 render();route();
-function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-p')}catch(e){}ready=false;$('gate').hidden=false;if(m)gmsg(m,1)}
+let first=false;
+function gateMode(){return rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);$('g-p2').hidden=!first;$('g-go').textContent=first?'비밀번호 정하고 시작':'들어가기';$('g-lead').textContent=first?'처음이에요! 둘이 같이 쓸 숫자 6자리 비밀번호를 정해 주세요.':'숫자 6자리 비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.'}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
+function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-p')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
 const gmsg=(t,e)=>$('g-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:12px">${esc(t)}</div>`;
 if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
-  let first=false;const meSet=v=>{ME=v;document.querySelectorAll('[data-me]').forEach(b=>{const on=b.dataset.me===v;b.classList.toggle('sub',!on);b.setAttribute('aria-pressed',on)});$('me').textContent=v?`(${v})`:''};meSet(ME);
+  const meSet=v=>{ME=v;document.querySelectorAll('[data-me]').forEach(b=>{const on=b.dataset.me===v;b.classList.toggle('sub',!on);b.setAttribute('aria-pressed',on)});$('me').textContent=v?`(${v})`:''};meSet(ME);
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>meSet(b.dataset.me));
   const open=async()=>{status('불러오는 중…');const ok=await pull(true);if(ok)$('gate').hidden=true};
-  if(PASS)open();else{$('gate').hidden=false;rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);if(first){$('g-lead').textContent='처음이에요! 둘이 같이 쓸 비밀번호를 정해 주세요. 문장처럼 길게(8자 이상) 정하면 안전해요.';$('g-p2').hidden=false;$('g-go').textContent='비밀번호 정하고 시작'}}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
+  if(PASS)open();else{$('gate').hidden=false;gateMode()}
   $('g-go').onclick=async()=>{const a=$('g-p1').value;if(!a)return gmsg('비밀번호를 넣어 주세요.',1);if(!ME)return gmsg('나 / 짝꿍 중에 골라 주세요.',1);
     $('g-go').disabled=true;try{
-      if(first){if(a.length<8){gmsg('8자 이상으로 정해 주세요.',1);return}if(a!==$('g-p2').value){gmsg('두 칸이 달라요.',1);return}const ok=await rpc('plan_set_pass',{p:a});if(!ok){first=false;gmsg('이미 비밀번호가 정해져 있어요. 그 비밀번호를 넣어 주세요.',1);$('g-p2').hidden=true;return}}
+      if(!/^\d{6}$/.test(a)){gmsg('숫자 6자리로 넣어 주세요.',1);return}
+      if(first){if(a!==$('g-p2').value){gmsg('두 칸이 달라요.',1);return}const ok=await rpc('plan_set_pass',{p:a});if(!ok){first=false;gmsg('이미 비밀번호가 정해져 있어요. 그 비밀번호를 넣어 주세요.',1);$('g-p2').hidden=true;return}}
       PASS=a;try{localStorage.setItem(KEY+'-p',a);localStorage.setItem(KEY+'-me',ME)}catch(e){}$('g-p1').value='';$('g-p2').value='';$('g-msg').innerHTML='';await open();
     }catch(e){gmsg('연결이 안 돼요. 잠시 뒤 다시 해 주세요.',1)}finally{$('g-go').disabled=false}};
   $('g-p1').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('g-p2').hidden)$('g-go').click()});
