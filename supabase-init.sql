@@ -69,3 +69,104 @@ end $$;
 
 revoke all on function public.plan_status(), public.plan_set_pass(text), public.plan_get(text), public.plan_put(text, jsonb, int, text) from public;
 grant execute on function public.plan_status(), public.plan_set_pass(text), public.plan_get(text), public.plan_put(text, jsonb, int, text) to anon, authenticated;
+-- v2: 기기 토큰 로그인. 숫자 6자리는 새 기기에서 처음 한 번만 쓰고, 이후엔 기기별 긴 토큰(해시로 저장)을 씀.
+-- plan_get/plan_put의 첫 인자(p)는 이제 토큰.
+create table if not exists plan_private.devices(token_hash text primary key, name text, created_at timestamptz not null default now(), last_seen timestamptz not null default now());
+create table if not exists plan_private.history(id bigserial primary key, data jsonb not null, rev int, device text, at timestamptz not null default now());
+alter table plan_private.devices enable row level security;
+alter table plan_private.history enable row level security;
+
+-- 6자리 확인: 15분에 5번 틀리면 15분 잠김 (토큰 쓰는 기기는 영향 없음)
+create or replace function plan_private.check_pass(p text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare h text;
+begin
+  if (select count(*) from plan_private.fails where at > now() - interval '15 minutes') >= 5 then return 'locked'; end if;
+  select pass_hash into h from plan_private.cfg where id = 1;
+  if h is null or p is null or extensions.crypt(p, h) <> h then
+    insert into plan_private.fails default values;
+    delete from plan_private.fails where at < now() - interval '1 day';
+    return 'wrong';
+  end if;
+  delete from plan_private.fails;
+  return 'ok';
+end $$;
+revoke all on function plan_private.check_pass(text) from public, anon, authenticated;
+
+create or replace function plan_private.check_token(t text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if t is null or length(t) < 32 then return false; end if;
+  update plan_private.devices set last_seen = now() where token_hash = encode(extensions.digest(t, 'sha256'), 'hex');
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function plan_private.check_token(text) from public, anon, authenticated;
+
+create or replace function public.plan_login(p text, dev text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare c text; t text;
+begin
+  c := plan_private.check_pass(p);
+  if c <> 'ok' then return json_build_object('err', c); end if;
+  t := encode(extensions.gen_random_bytes(24), 'hex');
+  insert into plan_private.devices(token_hash, name) values (encode(extensions.digest(t, 'sha256'), 'hex'), left(dev, 20));
+  delete from plan_private.devices where token_hash not in (select token_hash from plan_private.devices order by last_seen desc limit 10);
+  return json_build_object('token', t);
+end $$;
+
+create or replace function public.plan_get(p text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r plan_private.state;
+begin
+  if not plan_private.check_token(p) then return json_build_object('err', 'auth'); end if;
+  select * into r from plan_private.state where id = 1;
+  if not found then return json_build_object('data', null, 'rev', 0); end if;
+  return json_build_object('data', r.data, 'rev', r.rev, 'device', r.device, 'updated_at', r.updated_at);
+end $$;
+
+-- 돌려주는 값: 새 rev, -1 충돌, -2 로그인 만료
+create or replace function public.plan_put(p text, d jsonb, r int, dev text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int; old plan_private.state;
+begin
+  if not plan_private.check_token(p) then return -2; end if;
+  if d is null or pg_column_size(d) > 2000000 then raise exception 'bad data'; end if;
+  select * into old from plan_private.state where id = 1;
+  if not found then
+    insert into plan_private.state(id, data, rev, device) values (1, d, 1, left(dev, 20));
+    return 1;
+  end if;
+  update plan_private.state set data = d, rev = rev + 1, device = left(dev, 20), updated_at = now()
+    where id = 1 and rev = r returning rev into n;
+  if n is null then return -1; end if;
+  insert into plan_private.history(data, rev, device, at) values (old.data, old.rev, old.device, old.updated_at);
+  delete from plan_private.history where id not in (select id from plan_private.history order by id desc limit 30);
+  return n;
+end $$;
+
+create or replace function public.plan_logout_all(p text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  c := plan_private.check_pass(p);
+  if c <> 'ok' then return c; end if;
+  delete from plan_private.devices;
+  return 'ok';
+end $$;
+
+create or replace function public.plan_change_pass(p text, n text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  c := plan_private.check_pass(p);
+  if c <> 'ok' then return c; end if;
+  if n is null or n !~ '^[0-9]{6}$' then return 'short'; end if;
+  update plan_private.cfg set pass_hash = extensions.crypt(n, extensions.gen_salt('bf', 10)) where id = 1;
+  delete from plan_private.devices;
+  return 'ok';
+end $$;
+
+revoke all on function public.plan_login(text, text), public.plan_logout_all(text), public.plan_change_pass(text, text) from public;
+grant execute on function public.plan_login(text, text), public.plan_logout_all(text), public.plan_change_pass(text, text) to anon, authenticated;

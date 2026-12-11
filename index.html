@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F1E7D3">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://oydsvockpyxptmjacuqe.supabase.co; base-uri 'none'; form-action 'none'">
 <title>우리의 계획 노트</title>
 <meta name="claude:search" content="집 매수 자금과 결혼 준비를 한곳에서 관리하는 개인 계획 웹페이지. 숫자를 바꾸면 잔금일 결과, 마이너스통장 사용액, 월 상환액, 결혼 자금이 바로 다시 계산되고, 월별 실제 저축을 기록하며, 할 일 체크리스트와 날짜순 일정을 본다. 종이 오리기 디오라마 풍의 따뜻한 우드톤 화면으로, 거실 장면에 이삿짐 상자가 쌓인다. 가계부, 자금 계획표, 웨딩 체크리스트와 비슷하다.">
 <link href="https://fonts.googleapis.com/css2?family=Hi+Melody&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -219,6 +221,13 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
         <div class="ctl"><div class="ctl-h"><label for="s-close">잔금일</label><input class="field" type="date" id="s-close" style="width:auto;flex:0 1 190px" data-m="close"></div></div>
         <div class="ctl"><div class="ctl-h"><label for="s-con">계약일</label><input class="field" type="date" id="s-con" style="width:auto;flex:0 1 190px" data-m="con"></div><p class="hint">계약일·잔금일 사이 달의 저축이 어디에 쓰이는지 나누는 기준이에요.</p></div>
         <div class="ctl" id="acct" hidden><div class="ctl-h"><span><b style="font-size:15px">같이 쓰는 저장소</b> <span class="hint" id="me"></span></span><button class="btn sub sm" type="button" id="b-out">이 기기에서 잠그기</button></div><p class="hint">둘이 같은 데이터를 봐요. 상대가 바꾼 내용은 화면으로 돌아오거나 1분마다 새로 불러와요.</p></div>
+        <div class="ctl" id="sec" hidden>
+          <p style="margin:0 0 4px;font-weight:700">보안</p>
+          <p class="hint" style="margin:0 0 10px">폰을 잃어버렸거나 비밀번호가 새어나간 것 같을 때 써요. 현재 비밀번호가 필요하고, 두 기기 모두 다시 로그인해야 해요.</p>
+          <div class="wrow"><input class="field" id="x-old" type="password" inputmode="numeric" maxlength="6" placeholder="현재 6자리" aria-label="현재 비밀번호"><input class="field" id="x-new" type="password" inputmode="numeric" maxlength="6" placeholder="새 6자리 (바꿀 때만)" aria-label="새 비밀번호"></div>
+          <div class="wrow" style="margin-top:8px"><button class="btn sub" type="button" id="x-out">모든 기기 로그아웃</button><button class="btn sub" type="button" id="x-chg">비밀번호 바꾸기</button></div>
+          <div id="x-msg"></div>
+        </div>
         <div class="ctl">
           <p style="margin:0 0 8px;font-weight:700">백업</p>
           <p class="hint" style="margin:0 0 10px">다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 내보내 두세요. 파일 받기가 안 되는 곳에서는 복사를 쓰면 돼요.</p>
@@ -383,7 +392,7 @@ let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)||'null')||SEED)}catch(e){S
 if(SEED&&S.ex)S=norm(SEED);
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let PASS=null,ME='',rev=0,dirty=false,pushT=null,ready=false;
-try{PASS=localStorage.getItem(KEY+'-p');ME=localStorage.getItem(KEY+'-me')||''}catch(e){}
+try{PASS=localStorage.getItem(KEY+'-t');ME=localStorage.getItem(KEY+'-me')||'';localStorage.removeItem(KEY+'-p')}catch(e){}
 const strip=o=>{const d={...o};delete d.f;delete d.c;return d};
 function status(t,err){const e=document.getElementById('sync');if(e){e.textContent=t;e.classList.toggle('err',!!err)}}
 const hm=d=>{const x=new Date(d);return (x.getMonth()+1)+'/'+x.getDate()+' '+x.getHours()+':'+String(x.getMinutes()).padStart(2,'0')};
@@ -393,12 +402,12 @@ async function rpc(fn,body){const h={'Content-Type':'application/json',apikey:SB
 function save(){keep();if(CLOUD&&PASS&&ready){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,800);status('저장 중…')}}
 async function push(){if(!dirty)return;dirty=false;let n;
   try{n=await rpc('plan_put',{p:PASS,d:strip(S),r:rev,dev:ME})}catch(e){dirty=true;status('저장 실패 · 연결 확인',1);clearTimeout(pushT);pushT=setTimeout(push,5000);return}
-  if(n===-2||n===-3){dirty=true;lock(n===-3?'잠시 잠겼어요. 10분 뒤 다시 해 주세요.':'비밀번호가 바뀌었어요. 다시 넣어 주세요.');return}
+  if(n===-2){dirty=true;lock('이 기기의 로그인이 풀렸어요. 비밀번호를 다시 넣어 주세요.');return}
   if(n<0){await pull(true);toast('상대가 먼저 바꾼 내용이 있어서 새로 불러왔어요. 방금 바꾼 건 다시 해 주세요.');return}
   rev=n;status('저장됨 '+hm(Date.now()))}
 async function pull(force){if(!PASS)return false;if(dirty&&!force)return true;let r;
   try{r=await rpc('plan_get',{p:PASS})}catch(e){status('불러오기 실패 · 연결 확인',1);return true}
-  if(r&&r.err){lock(r.err==='locked'?'잠시 잠겼어요. 10분 뒤 다시 해 주세요.':'비밀번호가 맞지 않아요.');return false}
+  if(r&&r.err){lock('이 기기의 로그인이 풀렸어요. 비밀번호를 다시 넣어 주세요.');return false}
   if(!r||!r.data){ready=true;rev=0;dirty=true;push();return true}
   ready=true;if(r.rev===rev&&!force)return true;
   const f=S.f,c=S.c;S=norm(r.data);S.f=f;S.c=c;S.ex=false;rev=r.rev;keep();draw();
@@ -564,9 +573,9 @@ $('t-new').addEventListener('keydown',e=>{if(e.key==='Enter')$('t-add').click()}
 render();route();
 let first=false;
 function gateMode(){return rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);$('g-p2').hidden=!first;$('g-go').textContent=first?'비밀번호 정하고 시작':'들어가기';$('g-lead').textContent=first?'처음이에요! 둘이 같이 쓸 숫자 6자리 비밀번호를 정해 주세요.':'숫자 6자리 비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.'}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
-function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-p')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
+function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-t')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
 const gmsg=(t,e)=>$('g-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:12px">${esc(t)}</div>`;
-if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
+if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('sec').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
   const meSet=v=>{ME=v;document.querySelectorAll('[data-me]').forEach(b=>{const on=b.dataset.me===v;b.classList.toggle('sub',!on);b.setAttribute('aria-pressed',on)});$('me').textContent=v?`(${v})`:''};meSet(ME);
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>meSet(b.dataset.me));
   const open=async()=>{status('불러오는 중…');const ok=await pull(true);if(ok)$('gate').hidden=true};
@@ -575,8 +584,15 @@ if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidd
     $('g-go').disabled=true;try{
       if(!/^\d{6}$/.test(a)){gmsg('숫자 6자리로 넣어 주세요.',1);return}
       if(first){if(a!==$('g-p2').value){gmsg('두 칸이 달라요.',1);return}const ok=await rpc('plan_set_pass',{p:a});if(!ok){first=false;gmsg('이미 비밀번호가 정해져 있어요. 그 비밀번호를 넣어 주세요.',1);$('g-p2').hidden=true;return}}
-      PASS=a;try{localStorage.setItem(KEY+'-p',a);localStorage.setItem(KEY+'-me',ME)}catch(e){}$('g-p1').value='';$('g-p2').value='';$('g-msg').innerHTML='';await open();
+      const j=await rpc('plan_login',{p:a,dev:ME});
+      if(j.err){gmsg(j.err==='locked'?'너무 많이 틀렸어요. 15분 뒤에 다시 해 주세요. (이미 로그인된 기기는 그대로 써요)':'비밀번호가 맞지 않아요.',1);return}
+      PASS=j.token;try{localStorage.setItem(KEY+'-t',PASS);localStorage.setItem(KEY+'-me',ME)}catch(e){}$('g-p1').value='';$('g-p2').value='';$('g-msg').innerHTML='';await open();
     }catch(e){gmsg('연결이 안 돼요. 잠시 뒤 다시 해 주세요.',1)}finally{$('g-go').disabled=false}};
+  const xmsg=(t,e)=>$('x-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:10px">${esc(t)}</div>`;
+  const xdo=async(fn,body,okmsg)=>{if(!/^\d{6}$/.test($('x-old').value))return xmsg('현재 비밀번호 숫자 6자리를 넣어 주세요.',1);
+    try{const r=await rpc(fn,body);if(r==='ok'){$('x-old').value='';$('x-new').value='';lock(okmsg)}else xmsg(r==='locked'?'너무 많이 틀렸어요. 15분 뒤에 다시 해 주세요.':r==='short'?'새 비밀번호는 숫자 6자리예요.':'현재 비밀번호가 맞지 않아요.',1)}catch(e){xmsg('연결이 안 돼요. 잠시 뒤 다시 해 주세요.',1)}};
+  $('x-out').onclick=()=>xdo('plan_logout_all',{p:$('x-old').value},'모든 기기에서 로그아웃했어요. 다시 들어와 주세요.');
+  $('x-chg').onclick=()=>{if(!/^\d{6}$/.test($('x-new').value))return xmsg('새 비밀번호를 숫자 6자리로 넣어 주세요.',1);xdo('plan_change_pass',{p:$('x-old').value,n:$('x-new').value},'비밀번호를 바꿨어요. 새 비밀번호로 다시 들어와 주세요.')};
   $('g-p1').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('g-p2').hidden)$('g-go').click()});
   $('b-out').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=blank();draw();lock()};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
