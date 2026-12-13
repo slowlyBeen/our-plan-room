@@ -293,6 +293,11 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
         <div id="m-warn"></div>
         <p class="foot">부대비용 = 취득세(1.1% − 감면) + 중개보수(0.44%) + 법무·채권·이사. 첫 달 상환은 체증식 근사(이자 × 1.0194)라 신청 전 HF 계산기로 다시 확인. 단위 만 원.</p>
       </section>
+      <section class="card">
+        <div class="sec"><h2 class="h">단지별 목표가 · 마지노선</h2></div>
+        <p class="hint" style="margin:0 0 6px">같은 자금 계획으로 가격만 바꿔 본 잔금일 결과예요. KB 시세 = 매매가로 가정(대출 80%). KB가 더 낮으면 마통이 늘어요. 단위 만 원.</p>
+        <div class="money"><table><thead><tr><th>단지</th><th>목표가</th><th>마지노선</th><th>목표가 결과</th><th>마지노선 결과</th></tr></thead><tbody id="tg-rows"></tbody></table></div>
+      </section>
     </div>
 
     <!-- 결혼 -->
@@ -304,6 +309,38 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
         <p class="hint" id="w-bar-h"></p>
         <div class="ctl"><div class="ctl-h"><label for="w-date">결혼식 날짜</label><input class="field" type="date" id="w-date" style="width:auto;flex:0 1 190px;height:44px"></div></div>
         <div id="w-ctl"></div>
+      </section>
+      <section class="card">
+        <div class="sec"><h2 class="h">웨딩홀 견적</h2><span class="tag" id="hl-tag"></span></div>
+        <div class="ctl"><div class="ctl-h"><label for="h-name">예식장</label><input class="field" id="h-name" data-h="name" style="width:auto;flex:1 1 160px;text-align:left" maxlength="30"></div></div>
+        <div class="ctl"><div class="ctl-h"><label for="h-time">예식 시간</label><input class="field" id="h-time" data-h="time" placeholder="11:40" style="width:6em" maxlength="8"></div></div>
+        <div class="ctl"><div class="ctl-h"><label for="h-n">보증인원 (명)</label><input class="field num" id="h-n" data-h="n" type="number" inputmode="numeric" min="0" step="10"></div></div>
+        <div class="ctl"><div class="ctl-h"><label for="h-p">1인 식대 (만원, 부가세 포함)</label><input class="field num" id="h-p" data-h="p" type="number" inputmode="decimal" min="0" step="0.1"></div></div>
+        <div class="ctl"><div class="ctl-h"><label for="h-r">대관료 등 (만원)</label><input class="field num" id="h-r" data-h="r" type="number" inputmode="numeric" min="0" step="10"></div></div>
+        <div class="kv"><span>식대 합계</span><b class="num" id="hl-meal"></b></div>
+        <div class="kv"><span>대관료 등</span><b class="num" id="hl-rent"></b></div>
+        <div class="kv"><span>예상 총액</span><b class="num" id="hl-total"></b></div>
+        <div class="kv"><span>이미 낸 돈</span><b class="num" id="hl-paid"></b></div>
+        <div class="kv"><span>남은 돈 (잔금)</span><b class="num" id="hl-rest"></b></div>
+        <p class="hint" id="hl-h"></p>
+      </section>
+      <section class="card">
+        <div class="sec"><h2 class="h">결제 일정</h2><span class="tag num" id="pl-tag"></span></div>
+        <div class="sum"><div class="stat"><small>남은 결제 합계</small><strong class="num" id="pl-un"></strong></div><div class="stat"><small>그중 잔금일 전</small><strong class="num" id="pl-pre"></strong></div></div>
+        <div class="money"><table><thead><tr><th>날짜</th><th>내용</th><th>금액</th><th>냈음</th></tr></thead><tbody id="pl-rows"></tbody></table></div>
+        <div class="wrow" style="margin-top:12px"><input class="field" type="date" id="p-d" aria-label="결제 날짜"><select class="field" id="p-n" aria-label="항목"></select><input class="field" id="p-l" placeholder="내용 (계약금·잔금)" aria-label="내용"><input class="field" id="p-a" inputmode="numeric" placeholder="금액(만)" aria-label="금액 만 원"><button class="btn" type="button" id="p-add">추가</button></div>
+        <p class="hint">낸 것으로 체크하면 항목별 지출과 지금 쓸 수 있는 현금에 바로 반영돼요. 웨딩홀 잔금 시기는 계약서에서 확인해 넣어 주세요.</p>
+      </section>
+      <section class="card">
+        <div class="sec"><h2 class="h">축의금 기록</h2><span class="tag num" id="gf-tag"></span></div>
+        <p class="hint" style="margin:0 0 6px">자금 계산에는 넣지 않고, 받은 뒤 기록만 해서 준비금 대비 얼마가 커버되는지 봐요.</p>
+        <div class="ctl"><div class="ctl-h"><label for="g-a">내 쪽 (만원)</label><input class="field num" id="g-a" data-g="a" type="number" inputmode="numeric" min="0"></div></div>
+        <div class="ctl"><div class="ctl-h"><label for="g-b">짝꿍 쪽 (만원)</label><input class="field num" id="g-b" data-g="b" type="number" inputmode="numeric" min="0"></div></div>
+        <div class="bar" style="margin-top:14px" role="progressbar" aria-label="총 비용 대비 축의금" id="g-bar"><i></i></div>
+        <p class="hint" id="g-h"></p>
+        <div class="kv"><span>총 비용 (항목 예산 합계)</span><b class="num" id="g-cost"></b></div>
+        <div class="kv"><span>축의금 합계</span><b class="num" id="g-sum"></b></div>
+        <div class="kv"><span>축의금 반영한 실제 부담</span><b class="num" id="g-net"></b></div>
       </section>
       <section class="card">
         <div class="sec"><h2 class="h">항목별 예산</h2></div>
@@ -380,9 +417,9 @@ const WEDDEF=[
 ['w49','g','축의금 정리','마무리','',0],['w50','g','감사 인사 연락','마무리','',0],['w51','g','결혼 예산 최종 정산','마무리','',0]];
 const ST={a:['6~12개월 전',12,6],b:['4~6개월 전',6,4],c:['2~3개월 전',3,2],d:['1~2개월 전',2,1],e:['1개월 전',1,.25],f:['1~2주 전',.5,.25],g:['결혼 후',0,-1]};
 const blank=()=>({ver:2,ex:true,meta:{title:'나 ♥ 짝꿍의 계획 노트',place:'',close:'',con:''},v:{...DEF},log:{},home:[],wed:WEDDEF.map(r=>[...r]),
-  w:{date:'',mine:1000,partner:1000,goal:3000,months:6,items:[['웨딩홀',0,0],['스드메',0,0],['신혼여행',0,0]]},done:{},who:{},f:'all',c:'up'});
+  w:{date:'',mine:1000,partner:1000,goal:3000,months:5,items:[['웨딩홀',0,0],['스드메',0,0],['신혼여행',0,0]],hall:{name:'',time:'',n:0,p:0,r:0},gift:{a:0,b:0},pay:[]},targets:[],done:{},who:{},f:'all',c:'up'});
 function norm(o){const b=blank();if(!o||typeof o!=='object')return b;
-  const r={...b,...o,meta:{...b.meta,...(o.meta||{})},v:{...b.v,...(o.v||{})},w:{...b.w,...(o.w||{})},log:o.log||{},done:o.done||{},who:o.who||{}};
+  const r={...b,...o,targets:Array.isArray(o.targets)?o.targets:[],meta:{...b.meta,...(o.meta||{})},v:{...b.v,...(o.v||{})},w:{...b.w,...(o.w||{}),hall:{...b.w.hall,...((o.w||{}).hall||{})},gift:{...b.w.gift,...((o.w||{}).gift||{})},pay:Array.isArray((o.w||{}).pay)?o.w.pay:[]},log:o.log||{},done:o.done||{},who:o.who||{}};
   if(!Array.isArray(r.home))r.home=[];if(!Array.isArray(r.wed))r.wed=b.wed;
   if(!o.ver&&o.v){/* v1(아티팩트 첫 버전) 데이터 옮기기 */const s=SEED?norm(SEED):b;
     r.home=s.home.concat((o.custom||[]).map(c=>[c.id,c.date||'',c.t,''])); r.wed=s.wed;r.meta=s.meta;r.log=s.log;r.done={...s.done,...(o.done||{})};
@@ -430,8 +467,8 @@ function months(){const v=S.v,m=S.meta;const st=pd((v.start||ym0)+'-01');const e
     const pre=cm?(d.getFullYear()<cm.getFullYear()||(d.getFullYear()===cm.getFullYear()&&d.getMonth()<=cm.getMonth())):out.length<Math.ceil(6/2);
     out.push({k,lab:(d.getMonth()+1)+'월',plan,act:L.s,card:L.c,use:L.s!=null&&L.s!==''?+L.s:plan,pre});d=new Date(d.getFullYear(),d.getMonth()+1,1)}
   return out}
-function calc(){
-  const v=S.v,M=months(),loan=Math.min(v.price,v.kb)*.8,fees=Math.max(0,v.price*.011-v.cut)+v.price*.0044+v.etc;
+function calc(pr){
+  const v=pr==null?S.v:{...S.v,price:pr,kb:pr},M=months(),loan=Math.min(v.price,v.kb)*.8,fees=Math.max(0,v.price*.011-v.cut)+v.price*.0044+v.etc;
   const sav=M.reduce((a,m)=>a+m.use,0),pre=M.filter(m=>m.pre).reduce((a,m)=>a+m.use,0),post=sav-pre;
   const need=v.price-loan+fees+v.reno,have=v.isa+sav+v.deposit+v.pc+v.pb;
   const con=v.price*v.down/100,mine=v.isa+pre,mt=Math.max(0,con-v.pc-mine),carry=Math.max(0,v.pc+mine-con);
@@ -462,6 +499,9 @@ function renderMoney(){
   const cl=ok(S.meta.con)?fmt(pd(S.meta.con)):'계약',bl=ok(S.meta.close)?fmt(pd(S.meta.close)):'잔금';
   $('m-flow').innerHTML=[[`계약 (${cl})`,c.con,`가족 ${won(v.pc)} + 내 돈 ${won(c.mine)}`,c.mt],[`잔금 (${bl})`,c.bneed,`보증금 ${won(v.deposit)} + 가족 ${won(v.pb)} + 저축 ${won(c.post)}`,Math.max(0,c.mtEnd)]]
     .map(r=>`<tr><td>${esc(r[0])}</td><td data-l="필요"><span class="num">${won(r[1])}</span></td><td data-l="들어오는 돈"><span>${r[2]}</span></td><td data-l="마통"><span class="num">${won(r[3])}</span></td></tr>`).join('');
+  const T=S.targets||[],tb=$('tg-rows');if(tb.dataset.n!==String(T.length)){tb.dataset.n=T.length;tb.innerHTML=T.map((t,i)=>`<tr><td><input class="field" style="height:44px;text-align:left" id="tg-${i}.0" data-tg="${i}.0" aria-label="단지 이름" maxlength="30"></td><td data-l="목표가"><input class="field num" style="height:44px" inputmode="numeric" id="tg-${i}.1" data-tg="${i}.1" aria-label="목표가 만원"></td><td data-l="마지노선"><input class="field num" style="height:44px" inputmode="numeric" id="tg-${i}.2" data-tg="${i}.2" aria-label="마지노선 만원"></td><td data-l="목표가 결과"><span class="num" id="tg-a${i}"></span></td><td data-l="마지노선 결과"><span class="num" id="tg-b${i}"></span></td></tr>`).join('')||'<tr><td>단지를 추가해 주세요</td></tr>'}
+  const fr=r=>r.res>=0?'여유 '+won(r.res):'마통 '+won(-r.res);
+  T.forEach((t,i)=>{[0,1,2].forEach(f=>setv(`tg-${i}.${f}`,t[f]));const a=calc(+t[1]||0),b=calc(+t[2]||0);$('tg-a'+i).textContent=fr(a);$('tg-b'+i).textContent=fr(b)+` · 월 ${won(b.pay)}`});
   const w=[];if(c.mt>1500||c.mtEnd>1500)w.push('마이너스통장이 1,500을 넘어요. 매매가나 계약금 비율을 다시 봐야 해요.');
   if(v.kb<v.price)w.push('KB 시세가 매매가보다 낮아 대출이 KB 시세 × 80%로 묶여요.');
   $('m-warn').innerHTML=w.map(t=>`<div class="note err" style="margin-top:10px">${t}</div>`).join('');
@@ -469,26 +509,48 @@ function renderMoney(){
   $('l-sum').textContent=done.length?`기록 ${done.length}달 · 계획 대비 ${sgn(gap)}`:'아직 기록 없음';
   $('l-list').innerHTML='<li class="hd"><span>달</span><span>저축 (계획)</span><span>카드값</span></li>'+c.M.map(m=>`<li><b>${m.lab}<small>${m.pre?'계약용':'잔금용'}</small></b><input class="field num" inputmode="numeric" data-log="${m.k}" data-lf="s" placeholder="${m.plan}" value="${esc(m.act??'')}" aria-label="${m.lab} 실제 저축"><input class="field num${m.card>v.cap?' over':''}" inputmode="numeric" data-log="${m.k}" data-lf="c" placeholder="상한 ${v.cap}" value="${esc(m.card??'')}" aria-label="${m.lab} 카드값"></li>`).join('');
 }
-function wcalc(){const w=S.w,c=calc(),sp=w.items.reduce((a,i)=>a+(+i[2]||0),0),bud=w.items.reduce((a,i)=>a+(+i[1]||0),0);
-  const cash=w.mine+w.partner-sp,fut=Math.max(0,c.after)*w.months-Math.max(0,c.mtEnd);return{sp,bud,cash,fut,total:cash+sp+fut}}
+const hallOf=()=>{const h=S.w.hall||{},n=+h.n||0,p=+h.p||0,r=+h.r||0;return{n,p,r,meal:n*p,total:n*p+r}};
+function wcalc(){const w=S.w,c=calc(),H=hallOf(),pay=w.pay||[],cl=ok(S.meta.close)?pd(S.meta.close):null;
+  const paid=nm=>pay.filter(p=>p[4]&&p[1]===nm).reduce((a,p)=>a+(+p[3]||0),0);
+  const rows=w.items.map(i=>({n:i[0],b:(i[0]==='웨딩홀'&&H.total>0)?H.total:(+i[1]||0),s:(+i[2]||0)+paid(i[0])}));
+  const extra=pay.filter(p=>p[4]&&!w.items.some(i=>i[0]===p[1])).reduce((a,p)=>a+(+p[3]||0),0);
+  const sp=rows.reduce((a,r)=>a+r.s,0)+extra,bud=rows.reduce((a,r)=>a+r.b,0);
+  const un=pay.filter(p=>!p[4]),unpaid=un.reduce((a,p)=>a+(+p[3]||0),0),unpre=un.filter(p=>ok(p[0])&&cl&&pd(p[0])<=cl).reduce((a,p)=>a+(+p[3]||0),0);
+  const g=w.gift||{},gift=(+g.a||0)+(+g.b||0);
+  const cash=w.mine+w.partner-sp,fut=Math.max(0,c.after)*w.months-Math.max(0,c.mtEnd);return{sp,bud,cash,fut,total:cash+sp+fut,rows,H,unpaid,unpre,gift,hallPaid:paid('웨딩홀')+(+((w.items.find(i=>i[0]==='웨딩홀')||[])[2])||0)}}
 function renderWed(){
-  const w=S.w,x=wcalc();WC.forEach(([k])=>setv('wn-'+k,w[k]));setv('w-date',w.date);
+  const w=S.w,x=wcalc(),H=x.H;WC.forEach(([k])=>setv('wn-'+k,w[k]));setv('w-date',w.date);
+  ['name','time','n','p','r'].forEach(k=>setv('h-'+k,(w.hall||{})[k]));['a','b'].forEach(k=>setv('g-'+k,(w.gift||{})[k]));
   $('w-left').textContent=won(x.cash);const p=w.goal?Math.min(100,x.total/w.goal*100):0;
   $('w-bar').firstElementChild.style.width=p+'%';$('w-bar').setAttribute('aria-valuenow',Math.round(p));
   $('w-bar-h').textContent=`목표 ${won(w.goal)} 중 ${won(x.total)} 확보 예정 (준비금 ${won(w.mine+w.partner)} + 입주 후 ${w.months}달 저축 − 잔금일 마통 잔액)`;
+  $('hl-tag').textContent=H.total?(ok(w.date)?fmt(pd(w.date))+(w.hall.time?' '+w.hall.time:''):'날짜 미정'):'입력 전';
+  $('hl-meal').textContent=H.n&&H.p?`${H.n}명 × ${H.p}만 = ${won(H.meal)}`:'—';$('hl-rent').textContent=won(H.r);$('hl-total').textContent=H.total?won(H.total):'—';
+  const hp=x.hallPaid;$('hl-paid').textContent=won(hp);$('hl-rest').textContent=H.total?won(H.total-hp):'—';
+  $('hl-h').textContent=H.total?`하객 10명이 늘면 식대 +${won(H.p*10)}, 1인당 ${H.p}만 기준. 보증인원보다 적어도 보증인원만큼은 내는 곳이 많아요(계약서 확인).`:'보증인원과 식대를 넣으면 총액이 계산돼요.';
   $('w-sb').textContent=won(x.bud);$('w-ss').textContent=won(x.sp);
-  $('w-rows').innerHTML=w.items.map((i,n)=>`<tr><td>${esc(i[0])} <button class="x" data-del="${n}" aria-label="${esc(i[0])} 지우기">×</button></td><td data-l="예산"><span class="num">${+i[1]?won(i[1]):'미정'}</span></td><td data-l="지출"><span class="num">${won(i[2])}</span></td><td data-l="남은 돈"><span class="num">${+i[1]?won(i[1]-i[2]):'—'}</span></td></tr>`).join('')||'<tr><td>항목을 추가해 주세요</td></tr>';
+  $('w-rows').innerHTML=x.rows.map((r,n)=>`<tr><td>${esc(r.n)} <button class="x" data-del="${n}" aria-label="${esc(r.n)} 지우기">×</button></td><td data-l="예산"><span class="num">${r.b?won(r.b):'미정'}</span></td><td data-l="지출"><span class="num">${won(r.s)}</span></td><td data-l="남은 돈"><span class="num">${r.b?won(r.b-r.s):'—'}</span></td></tr>`).join('')||'<tr><td>항목을 추가해 주세요</td></tr>';
+  const sel=$('p-n'),key=w.items.map(i=>i[0]).join('|');if(sel.dataset.key!==key){const cur=sel.value;sel.innerHTML=w.items.map(i=>`<option>${esc(i[0])}</option>`).join('');sel.dataset.key=key;if(cur)sel.value=cur}
+  const L=(w.pay||[]).map((q,i)=>({q,i})).sort((a,b)=>(a.q[0]||'9')<(b.q[0]||'9')?-1:1);
+  $('pl-un').textContent=won(x.unpaid);$('pl-pre').textContent=won(x.unpre);$('pl-tag').textContent=`남은 ${(w.pay||[]).filter(q=>!q[4]).length}건`;
+  $('pl-rows').innerHTML=L.map(({q,i})=>`<tr><td>${ok(q[0])?fmt(pd(q[0])):'날짜 미정'} <button class="x" data-pdel="${i}" aria-label="${esc(q[1]+' '+q[2])} 지우기">×</button></td><td data-l="내용"><span>${esc(q[1])} ${esc(q[2])}</span></td><td data-l="금액"><span class="num">${+q[3]?won(q[3]):'미정'}</span></td><td data-l="냈음"><input type="checkbox" data-pay="${i}" ${q[4]?'checked':''} aria-label="${esc(q[1]+' '+q[2])} 냈음" style="width:24px;height:24px;accent-color:var(--accent)"></td></tr>`).join('')||'<tr><td>결제 일정을 추가해 주세요</td></tr>';
+  const cost=Math.max(x.bud,x.sp+x.unpaid),pc=cost?Math.min(100,x.gift/cost*100):0;
+  $('g-bar').firstElementChild.style.width=pc+'%';$('g-bar').setAttribute('aria-valuenow',Math.round(pc));
+  $('gf-tag').textContent=cost?Math.round(x.gift/cost*100)+'% 커버':'—';
+  $('g-h').textContent=x.gift?`총 비용 ${won(cost)} 중 ${won(x.gift)}이 들어왔어요 (내 쪽 ${won(+w.gift.a||0)} · 짝꿍 쪽 ${won(+w.gift.b||0)}).`:'결혼식 뒤에 받은 금액을 넣으면 채워져요.';
+  $('g-cost').textContent=won(cost);$('g-sum').textContent=won(x.gift);$('g-net').textContent=won(cost-x.gift);
 }
 const wStart=st=>{if(!ok(S.w.date)||st==='g')return null;const d=pd(S.w.date);d.setDate(d.getDate()-Math.round(ST[st][1]*30.4));return d};
 const wEnd=st=>{if(!ok(S.w.date))return null;const d=pd(S.w.date);d.setDate(d.getDate()-Math.round(ST[st][2]*30.4));return d};
 function items(){
   const h=S.home.map(r=>({id:r[0],k:'home',date:r[1],t:r[2],memo:r[3],cat:'집'})).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
-  const w=S.wed.map(r=>({id:r[0],k:'wed',st:r[1],t:r[2],cat:r[3],memo:r[4],cash:r[5]}));return{h,w}}
+  const w=S.wed.map(r=>({id:r[0],k:'wed',st:r[1],t:r[2],cat:r[3],memo:r[4],cash:r[5],date:r[6]}));return{h,w}}
 const WHO=['정하기','나','짝꿍','둘이'];
 function li(it){
   const done=!!S.done[it.id];let when='',late=false;
   if(it.k==='home'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
-  if(it.k==='wed'){const a=wStart(it.st),b=wEnd(it.st);when=it.st==='g'?'결혼 후':a?`${fmt(a)} ~ ${fmt(b)}`:ST[it.st][0];late=!done&&b&&it.st!=='g'&&b<T0}
+  if(it.k==='wed'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
+  else if(it.k==='wed'){const a=wStart(it.st),b=wEnd(it.st);when=it.st==='g'?'결혼 후':a?`${fmt(a)} ~ ${fmt(b)}`:ST[it.st][0];late=!done&&b&&it.st!=='g'&&b<T0}
   return `<li class="item"><label><input type="checkbox" data-id="${esc(it.id)}" ${done?'checked':''}><span>${esc(it.t)}</span><button class="x" data-rm="${esc(it.id)}" aria-label="${esc(it.t)} 지우기">×</button></label><div class="meta"><span class="${late?'over':''}">${esc(when)}${late?' · 지남':''}</span><span>· ${esc(it.cat)}</span>${it.cash?'<span class="pill warn">돈 주의</span>':''}<button class="pill" data-who="${esc(it.id)}">담당 ${WHO[S.who[it.id]||0]}</button></div>${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}</li>`}
 function renderTodo(){
   const A=items(),all=[...A.h,...A.w],dn=all.filter(i=>S.done[i.id]).length,f=S.f,keep=i=>f!=='open'||!S.done[i.id];
@@ -503,10 +565,11 @@ function renderTodo(){
 function renderCal(){
   const A=items(),E=[];
   A.h.forEach(i=>ok(i.date)&&E.push({d:pd(i.date),t:i.t,cat:'집',done:S.done[i.id]}));
-  A.w.forEach(i=>{const d=wStart(i.st);if(d)E.push({d,t:i.t+' (시작)',cat:'결혼',done:S.done[i.id]})});
+  A.w.forEach(i=>{const d=ok(i.date)?pd(i.date):wStart(i.st);if(d)E.push({d,t:i.t+(ok(i.date)?'':' (시작)'),cat:'결혼',done:S.done[i.id]})});
   if(ok(S.meta.con))E.push({d:pd(S.meta.con),t:'매매 계약일',cat:'중요'});
   if(ok(S.meta.close))E.push({d:pd(S.meta.close),t:'잔금일',cat:'중요'});
-  if(ok(S.w.date))E.push({d:pd(S.w.date),t:'결혼식',cat:'중요'});
+  if(ok(S.w.date)){const h=S.w.hall||{};E.push({d:pd(S.w.date),t:'결혼식'+(h.time?' '+h.time:'')+(h.name?' · '+h.name:''),cat:'중요'})}
+  (S.w.pay||[]).forEach(q=>{if(ok(q[0]))E.push({d:pd(q[0]),t:`${q[1]} ${q[2]}`+(+q[3]?' '+won(q[3]):''),cat:'결제',done:!!q[4]})});
   months().forEach(m=>E.push({d:pd(m.k+'-'+(S.v.payday||10)),t:`${m.lab} 저축 ${m.plan}`+(m.act!=null&&m.act!==''?` → 실제 ${m.act}`:''),cat:'저축',done:m.act!=null&&m.act!==''}));
   E.sort((a,b)=>a.d-b.d);const up=S.c==='up',L=E.filter(e=>!up||e.d>=T0);
   document.querySelectorAll('[data-c]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.c===S.c));
@@ -549,11 +612,15 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k,wk=t.datase
   if(k){if(k==='start'){if(t.value){S.v.start=t.value;touch();render()}return}const n=parseFloat(t.value);if(!isNaN(n)){S.v[k]=n;touch();renderMoney();renderWed();renderHome();save()}}
   if(wk){const n=parseFloat(t.value);if(!isNaN(n)){S.w[wk]=n;touch();renderWed();save()}}
   if(mk){S.meta[mk]=t.value;touch();if(mk==='title'||mk==='place'){renderHome();renderMoney();save()}else render()}
+  if(t.dataset.h){const k=t.dataset.h;S.w.hall=S.w.hall||{};if(k==='name'||k==='time')S.w.hall[k]=t.value;else{const n=parseFloat(t.value);if(isNaN(n))return;S.w.hall[k]=n}touch();renderWed();renderCal();save()}
+  if(t.dataset.g){const n=parseFloat(t.value);if(!isNaN(n)){S.w.gift=S.w.gift||{};S.w.gift[t.dataset.g]=n;touch();renderWed();save()}}
+  if(t.dataset.tg){const[i,f]=t.dataset.tg.split('.').map(Number),r=S.targets[i];if(r){if(f===0)r[0]=t.value;else{const n=parseFloat(t.value);if(isNaN(n))return;r[f]=n}touch();renderMoney();save()}}
   if(t.id==='w-date'){S.w.date=t.value;touch();render()}
   if(t.dataset.log){const L=S.log[t.dataset.log]=S.log[t.dataset.log]||{},f=t.dataset.lf,v=t.value.trim();if(v==='')delete L[f];else if(!isNaN(+v))L[f]=+v;touch();renderHome();save();
     const c=calc();$('m-live').textContent=sgn(c.res);$('m-res').textContent=sgn(c.res)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.id){S.done[t.dataset.id]=t.checked;touch();render()}
-  if(t.dataset.k||t.dataset.w||t.dataset.log)render();
+  if(t.dataset.k||t.dataset.w||t.dataset.log||t.dataset.h||t.dataset.g||t.dataset.tg)render();
+  if(t.dataset.pay!=null&&t.dataset.pay!==''){const q=S.w.pay[+t.dataset.pay];if(q){q[4]=t.checked?1:0;touch();render()}}
   if(t.id==='b-file'&&t.files[0]){t.files[0].text().then(load);t.value=''}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.down){S.v.down=+b.dataset.down;touch();render()}
@@ -563,6 +630,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.rm){e.preventDefault();const id=b.dataset.rm;for(const key of ['home','wed']){const i=S[key].findIndex(r=>r[0]===id);if(i>=0){const row=S[key].splice(i,1)[0];toast(`"${row[2]}" 지웠어요`,()=>S[key].splice(i,0,row));break}}touch();render()}
   if(b.dataset.del){const i=+b.dataset.del,row=S.w.items.splice(i,1)[0];toast(`"${row[0]}" 지웠어요`,()=>S.w.items.splice(i,0,row));render()}
   if(b.id==='t-add'){const t=$('t-new').value.trim();if(!t)return;S.home.push(['c'+Date.now(),$('t-date').value,t,'']);$('t-new').value='';$('t-date').value='';touch();render()}
+  if(b.dataset.pdel){const i=+b.dataset.pdel,row=S.w.pay.splice(i,1)[0];toast(`"${row[1]} ${row[2]}" 지웠어요`,()=>S.w.pay.splice(i,0,row));touch();render()}
+  if(b.id==='p-add'){const nm=$('p-n').value,lb=$('p-l').value.trim();if(!nm||!lb)return;S.w.pay.push([$('p-d').value,nm,lb,+$('p-a').value||0,0]);['p-d','p-l','p-a'].forEach(i=>$(i).value='');touch();render()}
   if(b.id==='w-add'){const n=$('w-n').value.trim();if(!n)return;const bu=+$('w-b').value||0,sp=+$('w-s').value||0,ex=S.w.items.find(i=>i[0]===n);
     if(ex){ex[1]=bu||ex[1];ex[2]=sp||ex[2]}else S.w.items.push([n,bu,sp]);['w-n','w-b','w-s'].forEach(i=>$(i).value='');touch();render()}
   if(b.id==='b-dl'){try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='계획노트-백업-'+fmt(T0)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msg('파일을 내려받았어요. 안 받아졌으면 "글자로 복사"를 써 주세요.')}catch(err){msg('여기서는 파일 받기가 막혀 있어요. "글자로 복사"를 써 주세요.',1)}}
