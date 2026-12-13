@@ -523,7 +523,7 @@ function renderWed(){
   ['name','time','n','p','r'].forEach(k=>setv('h-'+k,(w.hall||{})[k]));['a','b'].forEach(k=>setv('g-'+k,(w.gift||{})[k]));
   $('w-left').textContent=won(x.cash);const p=w.goal?Math.min(100,x.total/w.goal*100):0;
   $('w-bar').firstElementChild.style.width=p+'%';$('w-bar').setAttribute('aria-valuenow',Math.round(p));
-  $('w-bar-h').textContent=`목표 ${won(w.goal)} 중 ${won(x.total)} 확보 예정 (준비금 ${won(w.mine+w.partner)} + 입주 후 ${w.months}달 저축 − 잔금일 마통 잔액)`;
+  $('w-bar-h').textContent=`${w.goal?'목표 '+won(w.goal)+' 중 ':'목표 총액 미정 · '}${won(x.total)} 확보 예정 (준비금 ${won(w.mine+w.partner)} + 입주 후 ${w.months}달 저축 − 잔금일 마통 잔액)`;
   $('hl-tag').textContent=H.total?(ok(w.date)?fmt(pd(w.date))+(w.hall.time?' '+w.hall.time:''):'날짜 미정'):'입력 전';
   $('hl-meal').textContent=H.n&&H.p?`${H.n}명 × ${H.p}만 = ${won(H.meal)}`:'—';$('hl-rent').textContent=won(H.r);$('hl-total').textContent=H.total?won(H.total):'—';
   const hp=x.hallPaid;$('hl-paid').textContent=won(hp);$('hl-rest').textContent=H.total?won(H.total-hp):'—';
