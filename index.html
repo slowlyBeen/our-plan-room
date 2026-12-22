@@ -144,6 +144,10 @@ img,svg{display:block;max-width:100%}
 .grp small{font-family:var(--font-b);font-size:12px;color:var(--muted)}
 .item .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-4px 0 8px 36px;font-size:12px;color:var(--muted)}
 .item .memo{margin:-2px 0 10px 36px;font-size:13px;color:var(--muted)}
+.item .more{margin:0 0 6px 36px;font-size:13px}
+.item .more summary{min-height:36px;padding:8px 0;cursor:pointer;font-weight:700}
+.item .more div{padding:10px 12px;border-radius:6px;background:var(--tab);white-space:pre-line;overflow-wrap:anywhere}
+.item .more .btn{margin:6px 0 4px}
 .pill{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:16px;background:var(--tab);font-size:12px;border:0;cursor:pointer;color:var(--ink)}
 .pill.warn{background:#FBE3DA;color:#8A3A28}
 .over{color:var(--accent)!important;font-weight:700}
@@ -557,12 +561,16 @@ function items(){
   const h=S.home.map(r=>({id:r[0],k:'home',date:r[1],t:r[2],memo:r[3],cat:'집'})).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
   const w=S.wed.map(r=>({id:r[0],k:'wed',st:r[1],t:r[2],cat:r[3],memo:r[4],cash:r[5],date:r[6]}));return{h,w}}
 const WHO=['정하기','나','짝꿍','둘이'];
+/* 할 일 펼침 안내: S.detail[id] = [[제목, 본문, 복사버튼(0/1)]] */
+const opened=new Set();
+const more=id=>(S.detail?.[id]||[]).map(([t,b,cp],n)=>{const k=id+':'+n;return `<details class="more" data-d="${esc(k)}" ${opened.has(k)?'open':''}><summary>${esc(t)}</summary><div>${esc(b)}</div>${cp?`<button class="btn sub sm" type="button" data-copy="${esc(k)}">복사</button>`:''}</details>`}).join('');
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k)opened[e.target.open?'add':'delete'](k)},true);
 function li(it){
   const done=!!S.done[it.id];let when='',late=false;
   if(it.k==='home'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
   if(it.k==='wed'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
   else if(it.k==='wed'){const a=wStart(it.st),b=wEnd(it.st);when=it.st==='g'?'결혼 후':a?`${fmt(a)} ~ ${fmt(b)}`:ST[it.st][0];late=!done&&b&&it.st!=='g'&&b<T0}
-  return `<li class="item"><label><input type="checkbox" data-id="${esc(it.id)}" ${done?'checked':''}><span>${esc(it.t)}</span><button class="x" data-rm="${esc(it.id)}" aria-label="${esc(it.t)} 지우기">×</button></label><div class="meta"><span class="${late?'over':''}">${esc(when)}${late?' · 지남':''}</span><span>· ${esc(it.cat)}</span>${it.cash?'<span class="pill warn">돈 주의</span>':''}<button class="pill" data-who="${esc(it.id)}">담당 ${WHO[S.who[it.id]||0]}</button></div>${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}</li>`}
+  return `<li class="item"><label><input type="checkbox" data-id="${esc(it.id)}" ${done?'checked':''}><span>${esc(it.t)}</span><button class="x" data-rm="${esc(it.id)}" aria-label="${esc(it.t)} 지우기">×</button></label><div class="meta"><span class="${late?'over':''}">${esc(when)}${late?' · 지남':''}</span><span>· ${esc(it.cat)}</span>${it.cash?'<span class="pill warn">돈 주의</span>':''}<button class="pill" data-who="${esc(it.id)}">담당 ${WHO[S.who[it.id]||0]}</button></div>${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}${more(it.id)}</li>`}
 function renderTodo(){
   const A=items(),all=[...A.h,...A.w],dn=all.filter(i=>S.done[i.id]).length,f=S.f,keep=i=>f!=='open'||!S.done[i.id];
   $('t-count').textContent=`${dn} / ${all.length} 완료`;const p=all.length?dn/all.length*100:0;
@@ -634,6 +642,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.id){S.done[
   if(t.dataset.pay!=null&&t.dataset.pay!==''){const q=S.w.pay[+t.dataset.pay];if(q){q[4]=t.checked?1:0;touch();render()}}
   if(t.id==='b-file'&&t.files[0]){t.files[0].text().then(load);t.value=''}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.copy){const[id,n]=b.dataset.copy.split(':'),x=S.detail?.[id]?.[+n];if(x)navigator.clipboard.writeText(x[1]).then(()=>toast('복사했어요'),()=>toast('복사가 막혔어요. 글을 길게 눌러 복사해 주세요.'));return}
   if(b.dataset.down){S.v.down=+b.dataset.down;touch();render()}
   if(b.dataset.f){S.f=b.dataset.f;render()}
   if(b.dataset.c){S.c=b.dataset.c;render()}
