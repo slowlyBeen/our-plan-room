@@ -499,7 +499,7 @@ function renderPane(){
  if(tab==='저장'){const sl=ls.get(SLOTS)||{};
   h=`<h2>조합 비교 칸</h2>`+['A','B','C'].map(k=>`<div class="slot"><b>조합 ${k}</b><p>${sl[k]?esc(slotSum(sl[k])):'비어 있어요'}</p><div class="row"><button class="btn" data-save="${k}">지금 모습 저장</button>${sl[k]?`<button class="btn ghost" data-loadslot="${k}">불러오기</button>`:''}</div></div>`).join('')+
   `<h2>지금 조합 요약</h2><div class="slot"><p id="sum"></p><div class="row"><button class="btn ghost" id="cpsum">요약 복사</button></div></div>`+
-  `<h2>다른 기기로 옮기기</h2><p class="note" style="margin-top:0">이 페이지 저장은 지금 쓰는 브라우저에만 남아요. 코드를 복사해 두면 다른 기기에서 붙여 넣어 이어 할 수 있어요.</p><div class="row" style="display:flex;gap:6px;margin:8px 0"><button class="btn ghost" id="cpcode">코드 복사</button><button class="btn ghost" id="apcode">붙여 넣은 코드 적용</button></div><textarea id="code" placeholder="여기에 코드를 붙여 넣어요" aria-label="조합 코드"></textarea>`+
+  `<h2>다른 기기로 옮기기</h2><p class="note" style="margin-top:0">${TOK?HOME==='ex'?'우리 집 평면을 못 불러와서 지금은 이 브라우저에만 남아요. 위 버튼을 눌러 다시 시도해 주세요.':'지금은 짝꿍과 같이 쓰는 중이라 지금 모습과 조합 칸이 서버에도 저장돼요. 코드는 지금 모습을 따로 보관해 둘 때 써요.':'지금은 이 브라우저에만 남아요. 위의 ‘이 기기에만 저장’을 눌러 비밀번호를 넣으면 짝꿍과 같이 써요. 코드를 복사해 두면 다른 기기에서 붙여 넣어 이어 할 수도 있어요.'}</p><div class="row" style="display:flex;gap:6px;margin:8px 0"><button class="btn ghost" id="cpcode">코드 복사</button><button class="btn ghost" id="apcode">붙여 넣은 코드 적용</button></div><textarea id="code" placeholder="여기에 코드를 붙여 넣어요" aria-label="조합 코드"></textarea>`+
   `<h2>초기화</h2><button class="btn warn" id="reset">처음 모습으로</button>`}
  $('#pane').innerHTML=h;
  const sm=$('#sum');if(sm)sm.textContent=summary();
@@ -547,7 +547,7 @@ try{TOK=localStorage.getItem(PK+'-t');ME=localStorage.getItem(PK+'-me')||''}catc
 if(/github\.io$/.test(location.hostname))$('#back').hidden=false;
 const hm=()=>{const d=new Date();return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 function syncUI(t,on){const b=$('#syncb');b.textContent=t;b.classList.toggle('on',!!on)}
-function logout(m){TOK=null;try{localStorage.removeItem(PK+'-t');localStorage.removeItem(FLOOR)}catch(e){}syncUI('이 기기에만 저장');if(m)msg(m)}
+function logout(m){TOK=null;try{localStorage.removeItem(PK+'-t');localStorage.removeItem(FLOOR)}catch(e){}syncUI('이 기기에만 저장');renderPane();if(m)msg(m)}
 function cloudSave(){if(!TOK||HOME==='ex')return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,900);syncUI('저장 중…',1)}
 async function push(){if(!TOK||!dirty)return;dirty=false;let n;
  try{n=await rpc('interior_put',{p:TOK,d:{cur:S,slots:ls.get(SLOTS)||{}},r:rev,dev:ME||'3D'})}catch(e){dirty=true;syncUI('저장 실패 · 다시 시도',1);clearTimeout(pushT);pushT=setTimeout(push,5000);return}

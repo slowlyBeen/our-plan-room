@@ -35,7 +35,7 @@ create or replace function public.plan_set_pass(p text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   if exists(select 1 from plan_private.cfg) then return false; end if;
-  if p is null or length(p) < 8 then raise exception 'short'; end if;
+  if p is null or p !~ '^[0-9]{6}$' then raise exception 'short'; end if;
   insert into plan_private.cfg(id, pass_hash) values (1, extensions.crypt(p, extensions.gen_salt('bf', 10)));
   return true;
 end $$;
@@ -88,7 +88,7 @@ begin
     delete from plan_private.fails where at < now() - interval '1 day';
     return 'wrong';
   end if;
-  delete from plan_private.fails;
+  delete from plan_private.fails where true;
   return 'ok';
 end $$;
 revoke all on function plan_private.check_pass(text) from public, anon, authenticated;
@@ -152,7 +152,7 @@ declare c text;
 begin
   c := plan_private.check_pass(p);
   if c <> 'ok' then return c; end if;
-  delete from plan_private.devices;
+  delete from plan_private.devices where true;
   return 'ok';
 end $$;
 
@@ -164,7 +164,7 @@ begin
   if c <> 'ok' then return c; end if;
   if n is null or n !~ '^[0-9]{6}$' then return 'short'; end if;
   update plan_private.cfg set pass_hash = extensions.crypt(n, extensions.gen_salt('bf', 10)) where id = 1;
-  delete from plan_private.devices;
+  delete from plan_private.devices where true;
   return 'ok';
 end $$;
 
@@ -206,7 +206,31 @@ revoke all on function public.interior_put(text, jsonb, int, text) from public;
 grant execute on function public.interior_get(text) to anon, authenticated;
 grant execute on function public.interior_put(text, jsonb, int, text) to anon, authenticated;
 
--- v4 (2026-12-22): 외부인이 로그인을 잠그지 못하게
+-- v4: 3D 인테리어 저장 이력. 덮어쓰기 전 값을 최근 30개까지 보관 (계획 페이지의 history와 같은 방식)
+create table if not exists plan_private.interior_history(id bigserial primary key, data jsonb not null, rev int, device text, at timestamptz not null default now());
+alter table plan_private.interior_history enable row level security;
+
+-- 돌려주는 값: 새 rev, -1 충돌, -2 로그인 만료
+create or replace function public.interior_put(p text, d jsonb, r int, dev text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int; old plan_private.interior;
+begin
+  if not plan_private.check_token(p) then return -2; end if;
+  if d is null or pg_column_size(d) > 1000000 then raise exception 'bad data'; end if;
+  select * into old from plan_private.interior where id = 1 for update;
+  if not found then
+    insert into plan_private.interior(id, data, rev, device) values (1, d, 1, left(dev, 20));
+    return 1;
+  end if;
+  update plan_private.interior set data = d, rev = rev + 1, device = left(dev, 20), updated_at = now()
+    where id = 1 and rev = r returning rev into n;
+  if n is null then return -1; end if;
+  insert into plan_private.interior_history(data, rev, device, at) values (old.data, old.rev, old.device, old.updated_at);
+  delete from plan_private.interior_history where id not in (select id from plan_private.interior_history order by id desc limit 30);
+  return n;
+end $$;
+
+-- v5 (2026-12-22): 외부인이 로그인을 잠그지 못하게
 -- 비밀번호를 12자 이상 긴 문구로 바꾸면, 6자리를 마구 틀려서 걸린 잠김의 영향을 받지 않음.
 -- 6자리 숫자 입력은 지금처럼 15분에 5번 틀리면 15분 잠김 (바꾸기 전 6자리 보호용).
 -- 테이블 구조는 그대로, 함수만 바꿈. (이 블록만 따로 실행하면 됨)
