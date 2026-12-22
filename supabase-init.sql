@@ -281,3 +281,31 @@ begin
   delete from plan_private.devices where true;
   return 'ok';
 end $$;
+
+-- v6 (2026-12-22): 캘린더 구독 (supabase/functions/calendar)
+create table if not exists plan_private.cal(id int primary key check (id = 1), token text not null);
+alter table plan_private.cal enable row level security;
+revoke all on plan_private.cal from public, anon, authenticated;
+
+-- 로그인한 기기만 구독 키를 받습니다. reset이면 새 키를 만들고 예전 주소는 끊깁니다.
+create or replace function public.plan_cal_token(p text, reset boolean default false) returns json
+language plpgsql security definer set search_path = '' as $$
+declare t text;
+begin
+  if not plan_private.check_token(p) then return json_build_object('err', 'auth'); end if;
+  if reset then delete from plan_private.cal where id = 1; end if;
+  insert into plan_private.cal(id, token) values (1, encode(extensions.gen_random_bytes(24), 'hex')) on conflict (id) do nothing;
+  select token into t from plan_private.cal where id = 1;
+  return json_build_object('token', t);
+end $$;
+revoke all on function public.plan_cal_token(text, boolean) from public;
+grant execute on function public.plan_cal_token(text, boolean) to anon, authenticated;
+
+-- 캘린더 함수(service_role)만 호출합니다.
+create or replace function public.plan_cal_data(k text) returns jsonb
+language sql security definer set search_path = '' as $$
+  select s.data from plan_private.state s
+  where s.id = 1 and exists (select 1 from plan_private.cal c where c.id = 1 and c.token = k);
+$$;
+revoke all on function public.plan_cal_data(text) from public, anon, authenticated;
+grant execute on function public.plan_cal_data(text) to service_role;

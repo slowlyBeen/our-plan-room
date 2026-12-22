@@ -260,6 +260,15 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
       <section class="card wide">
         <div class="sec"><h2 class="h">일정</h2><span class="tag">날짜순</span></div>
         <div class="chips" role="group" aria-label="보기"><button class="nav" data-c="up">앞으로</button><button class="nav" data-c="all">지난 것까지</button></div>
+        <div id="cal-sub" hidden style="margin:8px 0 4px">
+          <div class="wrow"><button class="btn sub sm" type="button" id="cs-go">아이폰 캘린더에 구독하기</button></div>
+          <div id="cs-box" hidden>
+            <div class="wrow" style="margin-top:8px"><a class="btn sm" id="cs-open" style="flex:1 0 96px;text-decoration:none">캘린더에 추가</a><button class="btn sub sm" type="button" id="cs-copy">주소 복사</button><button class="btn sub sm" type="button" id="cs-reset">주소 새로 만들기</button></div>
+            <input class="field" id="cs-url" readonly aria-label="구독 주소" style="width:100%;margin-top:8px">
+            <p class="hint">일정 제목과 날짜만 보내요(금액·메모 제외). 주소를 아는 사람은 누구나 볼 수 있으니 밖에 공유하지 마세요. 바뀐 일정은 아이폰이 새로 가져갈 때 반영돼서 바로는 아닐 수 있어요.</p>
+          </div>
+          <div id="cs-msg" aria-live="polite"></div>
+        </div>
         <div id="c-list"></div>
       </section>
     </div>
@@ -646,9 +655,18 @@ let first=false;
 const PASS_RULE='비밀번호는 12자 이상이고, 숫자로만 만들 수 없어요. 너무 길어도 안 돼요(영문 72자까지).';
 const goodPass=p=>[...p].length>=12&&new TextEncoder().encode(p).length<=72&&!/^\d+$/.test(p);
 function gateMode(){return rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);$('g-p2').hidden=!first;$('g-go').textContent=first?'비밀번호 정하고 시작':'들어가기';$('g-lead').textContent=first?'처음이에요! 둘이 같이 쓸 12자 이상 비밀번호를 정해 주세요.':'비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.'}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
-function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-t');localStorage.removeItem('interior3d-floor')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
+function lock(m){PASS=null;const cb=$('cs-box');if(cb){cb.hidden=true;$('cs-go').hidden=false;$('cs-url').value='';$('cs-open').removeAttribute('href')}try{localStorage.removeItem(KEY+'-t');localStorage.removeItem('interior3d-floor')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
 const gmsg=(t,e)=>$('g-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:12px">${esc(t)}</div>`;
 if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('sec').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
+  const csMsg=(t,e)=>$('cs-msg').innerHTML=t?`<div class="note${e?' err':''}" style="margin-top:8px">${esc(t)}</div>`:'';
+  const csLoad=async reset=>{csMsg('');try{const j=await rpc('plan_cal_token',{p:PASS,reset});
+      if(!j||!j.token){csMsg('로그인이 풀렸어요. 새로고침해서 다시 들어와 주세요.',1);return false}
+      const u=SB.url+'/functions/v1/calendar?k='+j.token;$('cs-url').value=u;$('cs-open').href=u.replace(/^https:/,'webcal:');$('cs-box').hidden=false;$('cs-go').hidden=true;return true}
+    catch(e){csMsg('연결이 안 돼요. 잠시 뒤 다시 해 주세요.',1);return false}};
+  $('cal-sub').hidden=false;
+  $('cs-go').onclick=()=>csLoad(false);
+  $('cs-copy').onclick=()=>navigator.clipboard.writeText($('cs-url').value).then(()=>csMsg('주소를 복사했어요.'),()=>{$('cs-url').select();csMsg('자동 복사가 막혔어요. 위 칸을 길게 눌러 복사해 주세요.',1)});
+  $('cs-reset').onclick=async()=>{if(confirm('새 주소를 만들면 지금 구독 중인 캘린더는 더 이상 갱신되지 않아요. 만들까요?')&&await csLoad(true))csMsg('새 주소를 만들었어요. 두 사람 모두 다시 구독해 주세요.')};
   const meSet=v=>{ME=v;document.querySelectorAll('[data-me]').forEach(b=>{const on=b.dataset.me===v;b.classList.toggle('sub',!on);b.setAttribute('aria-pressed',on)});$('me').textContent=v?`(${v})`:''};meSet(ME);
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>meSet(b.dataset.me));
   const open=async()=>{status('불러오는 중…');const ok=await pull(true);if(ok)$('gate').hidden=true};

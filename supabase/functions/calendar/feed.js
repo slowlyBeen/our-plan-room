@@ -1,0 +1,82 @@
+// index.html의 일정 탭(renderCal)과 같은 규칙으로 일정을 만듭니다. 금액·메모는 내보내지 않습니다.
+// ST: 결혼 할 일의 시기 구간 [시작, 끝] (결혼식 몇 달 전). index.html과 같이 고쳐야 합니다.
+const ST = { a: [12, 6], b: [6, 4], c: [3, 2], d: [2, 1], e: [1, .25], f: [.5, .25], g: [0, -1] };
+const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const utc = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const iso = (d) => d.toISOString().slice(0, 10);
+
+export function scrub(t) {
+  return String(t ?? '')
+    .replace(/\s*\([^()]*(한도|만원|\d,\d{3})[^()]*\)/g, '')
+    .replace(/\d{1,3}(,\d{3})+\s*(만원|만|원)?/g, '')
+    .replace(/\d+(\.\d+)?\s*(억원|억|만원|만)/g, '')
+    .replace(/(월급|저축|한도|비용)[\s~∼～≈약]*\d+/g, '$1')
+    .replace(/\s{2,}/g, ' ').trim();
+}
+
+export function events(S, today) {
+  const E = [], done = S.done || {}, w = S.w || {}, meta = S.meta || {}, v = S.v || {};
+  const add = (uid, date, title, cat, isDone, time) => E.push({ uid, date, title: scrub(title), cat, done: !!isDone, time });
+  for (const r of S.home || []) if (ok(r[1])) add('home-' + r[0], r[1], r[2], '집', done[r[0]]);
+  for (const r of S.wed || []) {
+    let date = ok(r[6]) ? r[6] : null, title = r[2];
+    if (!date && ok(w.date) && r[1] !== 'g' && ST[r[1]]) {
+      const d = utc(w.date); d.setUTCDate(d.getUTCDate() - Math.round(ST[r[1]][0] * 30.4));
+      date = iso(d); title += ' (시작)';
+    }
+    if (date) add('wed-' + r[0], date, title, '결혼', done[r[0]]);
+  }
+  if (ok(meta.con)) add('contract', meta.con, '매매 계약일', '중요');
+  if (ok(meta.close)) add('close', meta.close, '잔금일', '중요');
+  if (ok(w.date)) {
+    const h = w.hall || {};
+    add('wedding', w.date, '결혼식' + (h.name ? ' · ' + h.name : ''), '중요', false, /^\d{1,2}:\d{2}$/.test(h.time || '') ? h.time : null);
+  }
+  const seen = {};
+  for (const q of w.pay || []) if (ok(q[0])) {
+    const key = 'pay-' + q[1] + '-' + q[2];
+    seen[key] = (seen[key] || 0) + 1;
+    add(key + '-' + seen[key], q[0], `${q[1]} ${q[2]}`, '결제', q[4]);
+  }
+  const start = utc((v.start || today.slice(0, 7)) + '-01');
+  const end = ok(meta.close) ? utc(meta.close) : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 5, 1));
+  for (let d = start, n = 0; d <= end && n < 36; n++, d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const k = iso(d).slice(0, 7), L = (S.log || {})[k] || {};
+    const day = String(v.payday || 10).padStart(2, '0');
+    add('save-' + k, `${k}-${day}`, `${d.getUTCMonth() + 1}월 저축`, '저축', L.s != null && L.s !== '');
+  }
+  return E.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+// iCalendar는 한 줄이 75바이트를 넘으면 접어야 합니다.
+const fold = (line) => {
+  const enc = new TextEncoder(); let out = '', cur = '', size = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (size + b > 73) { out += cur + '\r\n '; cur = ''; size = 0; }
+    cur += ch; size += b;
+  }
+  return out + cur;
+};
+const compact = (s) => s.replace(/-/g, '');
+const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+export function ics(S, now) {
+  const today = iso(new Date(now.getTime() + 9 * 3600e3));
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//our-plan-room//calendar//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:우리의 계획 노트', 'X-WR-TIMEZONE:Asia/Seoul', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  for (const e of events(S, today)) {
+    L.push('BEGIN:VEVENT', `UID:${encodeURIComponent(e.uid)}@our-plan-room`, 'DTSTAMP:' + stamp(now));
+    if (e.time) {
+      const s = new Date(`${e.date}T${e.time.padStart(5, '0')}:00+09:00`);
+      L.push('DTSTART:' + stamp(s), 'DTEND:' + stamp(new Date(s.getTime() + 2 * 3600e3)));
+    } else {
+      const n = utc(e.date); n.setUTCDate(n.getUTCDate() + 1);
+      L.push('DTSTART;VALUE=DATE:' + compact(e.date), 'DTEND;VALUE=DATE:' + compact(iso(n)), 'TRANSP:TRANSPARENT');
+    }
+    L.push('SUMMARY:' + esc((e.done ? '✓ ' : '') + e.title), 'CATEGORIES:' + esc(e.cat), 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
