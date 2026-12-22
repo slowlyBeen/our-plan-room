@@ -205,3 +205,27 @@ revoke all on function public.interior_get(text) from public;
 revoke all on function public.interior_put(text, jsonb, int, text) from public;
 grant execute on function public.interior_get(text) to anon, authenticated;
 grant execute on function public.interior_put(text, jsonb, int, text) to anon, authenticated;
+
+-- v4: 3D 인테리어 저장 이력. 덮어쓰기 전 값을 최근 30개까지 보관 (계획 페이지의 history와 같은 방식)
+create table if not exists plan_private.interior_history(id bigserial primary key, data jsonb not null, rev int, device text, at timestamptz not null default now());
+alter table plan_private.interior_history enable row level security;
+
+-- 돌려주는 값: 새 rev, -1 충돌, -2 로그인 만료
+create or replace function public.interior_put(p text, d jsonb, r int, dev text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int; old plan_private.interior;
+begin
+  if not plan_private.check_token(p) then return -2; end if;
+  if d is null or pg_column_size(d) > 1000000 then raise exception 'bad data'; end if;
+  select * into old from plan_private.interior where id = 1 for update;
+  if not found then
+    insert into plan_private.interior(id, data, rev, device) values (1, d, 1, left(dev, 20));
+    return 1;
+  end if;
+  update plan_private.interior set data = d, rev = rev + 1, device = left(dev, 20), updated_at = now()
+    where id = 1 and rev = r returning rev into n;
+  if n is null then return -1; end if;
+  insert into plan_private.interior_history(data, rev, device, at) values (old.data, old.rev, old.device, old.updated_at);
+  delete from plan_private.interior_history where id not in (select id from plan_private.interior_history order by id desc limit 30);
+  return n;
+end $$;
