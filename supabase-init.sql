@@ -205,3 +205,55 @@ revoke all on function public.interior_get(text) from public;
 revoke all on function public.interior_put(text, jsonb, int, text) from public;
 grant execute on function public.interior_get(text) to anon, authenticated;
 grant execute on function public.interior_put(text, jsonb, int, text) to anon, authenticated;
+
+-- v4 (2026-12-22): 외부인이 로그인을 잠그지 못하게
+-- 비밀번호를 12자 이상 긴 문구로 바꾸면, 6자리를 마구 틀려서 걸린 잠김의 영향을 받지 않음.
+-- 6자리 숫자 입력은 지금처럼 15분에 5번 틀리면 15분 잠김 (바꾸기 전 6자리 보호용).
+-- 테이블 구조는 그대로, 함수만 바꿈. (이 블록만 따로 실행하면 됨)
+create or replace function plan_private.check_pass(p text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare h text; pin boolean;
+begin
+  if p is null or octet_length(p) > 72 then return 'wrong'; end if; -- bcrypt는 72바이트까지만 봄
+  pin := p ~ '^[0-9]{6}$';
+  if pin and (select count(*) from plan_private.fails where at > now() - interval '15 minutes') >= 5 then return 'locked'; end if;
+  select pass_hash into h from plan_private.cfg where id = 1;
+  if h is null or extensions.crypt(p, h) <> h then
+    if pin then
+      insert into plan_private.fails default values;
+      delete from plan_private.fails where at < now() - interval '1 day';
+    end if;
+    return 'wrong';
+  end if;
+  delete from plan_private.fails where true;
+  return 'ok';
+end $$;
+revoke all on function plan_private.check_pass(text) from public, anon, authenticated;
+
+-- 새 비밀번호 규칙: 12자 이상, 72바이트 이하, 숫자로만 된 것은 안 됨
+create or replace function plan_private.good_pass(p text) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(length(p) >= 12 and octet_length(p) <= 72 and p !~ '^[0-9]*$', false);
+$$;
+revoke all on function plan_private.good_pass(text) from public, anon, authenticated;
+
+create or replace function public.plan_set_pass(p text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists(select 1 from plan_private.cfg) then return false; end if;
+  if not plan_private.good_pass(p) then raise exception 'short'; end if;
+  insert into plan_private.cfg(id, pass_hash) values (1, extensions.crypt(p, extensions.gen_salt('bf', 10)));
+  return true;
+end $$;
+
+create or replace function public.plan_change_pass(p text, n text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  c := plan_private.check_pass(p);
+  if c <> 'ok' then return c; end if;
+  if not plan_private.good_pass(n) then return 'short'; end if;
+  update plan_private.cfg set pass_hash = extensions.crypt(n, extensions.gen_salt('bf', 10)) where id = 1;
+  delete from plan_private.devices where true;
+  return 'ok';
+end $$;
