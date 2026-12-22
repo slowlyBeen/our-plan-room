@@ -80,7 +80,7 @@ textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border
 <h1>우리집 미리 꾸미기</h1>
 <p id="desc"></p>
 <div id="sync"><a id="back" href="../" hidden>← 계획 노트</a><button type="button" id="syncb" class="sy">이 기기에만 저장</button>
-<form id="syncf" hidden><input id="syncp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" aria-label="계획 노트 비밀번호 6자리" placeholder="비밀번호 6자리"><button type="submit" class="sy">같이 쓰기</button></form></div>
+<form id="syncf" hidden><input id="syncp" type="password" maxlength="72" autocomplete="current-password" aria-label="계획 노트 비밀번호" placeholder="비밀번호"><button type="submit" class="sy">같이 쓰기</button></form></div>
 </header>
 <main>
 <section id="stage">
@@ -563,7 +563,7 @@ async function pull(force){if(!TOK||HOME==='ex'||busy||(dirty&&!force))return;bu
  if(r.rev!==rev||force){rev=r.rev;apply(r.data)}
  syncUI('같이 쓰는 중 · '+hm()+' 확인',1)}
 $('#syncb').onclick=()=>{if(TOK){if(HOME==='ex'){location.reload();return}pull(true);return}const f=$('#syncf');f.hidden=!f.hidden;if(!f.hidden)$('#syncp').focus()};
-$('#syncf').onsubmit=async e=>{e.preventDefault();const p=$('#syncp').value.trim();if(!/^\d{6}$/.test(p)){msg('숫자 6자리를 넣어 주세요');return}
+$('#syncf').onsubmit=async e=>{e.preventDefault();const p=$('#syncp').value;if(!p){msg('비밀번호를 넣어 주세요');return}
  let j;try{j=await rpc('plan_login',{p,dev:ME||'3D 페이지'})}catch(err){msg('연결이 안 돼요. 잠시 뒤 다시 해 주세요');return}
  if(!j||!j.token){msg(j&&j.err==='locked'?'너무 많이 틀렸어요. 15분 뒤에 다시 해 주세요':'비밀번호가 맞지 않아요');return}
  TOK=j.token;try{localStorage.setItem(PK+'-t',TOK)}catch(err){}$('#syncp').value='';$('#syncf').hidden=true;location.reload()};
