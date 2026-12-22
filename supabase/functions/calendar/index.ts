@@ -14,6 +14,6 @@ Deno.serve(async (req) => {
   const data = await r.json();
   if (!data) return new Response('not found', { status: 404 });
   return new Response(ics(data, new Date()), {
-    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store', 'X-Feed-Rev': '4' },
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 });
