@@ -203,6 +203,7 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
         </div>
         <div class="dday card"><span id="dd-clab">잔금일까지</span><b class="num" id="dd-close"></b></div>
         <div class="dday card"><span id="dd-wlab">결혼식까지</span><b class="num" id="dd-wed"></b></div>
+        <a class="btn sm" href="./interior/" style="margin-top:12px;display:inline-flex">우리집 3D로 꾸미기 →</a>
       </section>
       <section class="card">
         <div class="sec"><h2 class="h">지금 상황</h2><span class="tag" id="h-boxes"></span></div>
@@ -605,7 +606,7 @@ let undo=null,tt;
 function toast(t,u){undo=u;$('toast-u').hidden=!u;$('toast-t').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undo=null},6000)}
 $('toast-u').onclick=()=>{if(undo){undo();render()}$('toast').hidden=true;undo=null};
 const msg=(t,err)=>$('b-msg').innerHTML=`<div class="note${err?' err':''}" style="margin-top:10px">${esc(t)}</div>`;
-function load(txt){try{const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.v)throw 0;const prev=JSON.stringify(S);S=norm(o);S.ex=false;render();msg('불러왔어요.');toast('백업을 불러왔어요',()=>{S=norm(JSON.parse(prev))})}catch(e){msg('백업 형식이 아니에요. 내보낸 글자 전체를 그대로 붙여넣어 주세요.',1)}}
+function load(txt){try{const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.v)throw 0;const prev=JSON.stringify(S);S=norm({floorplan:S.floorplan,...o});S.ex=false;render();msg('불러왔어요.');toast('백업을 불러왔어요',()=>{S=norm(JSON.parse(prev))})}catch(e){msg('백업 형식이 아니에요. 내보낸 글자 전체를 그대로 붙여넣어 주세요.',1)}}
 const dump=()=>JSON.stringify({...S,saved:new Date().toLocaleString('ko-KR')},null,1);
 
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k,wk=t.dataset.w,mk=t.dataset.m;
@@ -637,12 +638,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='b-dl'){try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='계획노트-백업-'+fmt(T0)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msg('파일을 내려받았어요. 안 받아졌으면 "글자로 복사"를 써 주세요.')}catch(err){msg('여기서는 파일 받기가 막혀 있어요. "글자로 복사"를 써 주세요.',1)}}
   if(b.id==='b-cp'){navigator.clipboard.writeText(dump()).then(()=>msg('복사했어요. 메모장 같은 데 붙여넣어 보관하세요.'),()=>{$('b-txt').value=dump();$('b-txt').select();msg('자동 복사가 막혀서 아래 칸에 넣었어요. 직접 복사해 주세요.',1)})}
   if(b.id==='b-paste')load($('b-txt').value);
-  if(b.id==='b-reset'){const prev=JSON.stringify(S);S=blank();render();toast('전부 지웠어요',()=>{S=norm(JSON.parse(prev))})}});
+  if(b.id==='b-reset'){const prev=JSON.stringify(S);S={...blank(),floorplan:S.floorplan};render();toast('전부 지웠어요',()=>{S=norm(JSON.parse(prev))})}});
 $('t-new').addEventListener('keydown',e=>{if(e.key==='Enter')$('t-add').click()});
 render();route();
 let first=false;
 function gateMode(){return rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);$('g-p2').hidden=!first;$('g-go').textContent=first?'비밀번호 정하고 시작':'들어가기';$('g-lead').textContent=first?'처음이에요! 둘이 같이 쓸 숫자 6자리 비밀번호를 정해 주세요.':'숫자 6자리 비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.'}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
-function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-t')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
+function lock(m){PASS=null;try{localStorage.removeItem(KEY+'-t');localStorage.removeItem('interior3d-floor')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
 const gmsg=(t,e)=>$('g-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:12px">${esc(t)}</div>`;
 if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('sec').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
   const meSet=v=>{ME=v;document.querySelectorAll('[data-me]').forEach(b=>{const on=b.dataset.me===v;b.classList.toggle('sub',!on);b.setAttribute('aria-pressed',on)});$('me').textContent=v?`(${v})`:''};meSet(ME);

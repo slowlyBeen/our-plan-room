@@ -170,3 +170,38 @@ end $$;
 
 revoke all on function public.plan_login(text, text), public.plan_logout_all(text), public.plan_change_pass(text, text) from public;
 grant execute on function public.plan_login(text, text), public.plan_logout_all(text), public.plan_change_pass(text, text) to anon, authenticated;
+
+-- v3 (2026-12-15): 3D 인테리어 페이지(interior/) 공유 저장
+-- 3D 인테리어 페이지 공유 저장 (계획 페이지와 같은 기기 토큰 사용)
+create table if not exists plan_private.interior(id int primary key default 1 check (id=1), data jsonb not null, rev int not null default 1, device text, updated_at timestamptz not null default now());
+
+create or replace function public.interior_get(p text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare r plan_private.interior;
+begin
+  if not plan_private.check_token(p) then return json_build_object('err', 'auth'); end if;
+  select * into r from plan_private.interior where id = 1;
+  if not found then return json_build_object('data', null, 'rev', 0); end if;
+  return json_build_object('data', r.data, 'rev', r.rev, 'device', r.device, 'updated_at', r.updated_at);
+end $$;
+
+-- 돌려주는 값: 새 rev, -1 충돌, -2 로그인 만료
+create or replace function public.interior_put(p text, d jsonb, r int, dev text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not plan_private.check_token(p) then return -2; end if;
+  if d is null or pg_column_size(d) > 1000000 then raise exception 'bad data'; end if;
+  if not exists (select 1 from plan_private.interior where id = 1) then
+    insert into plan_private.interior(id, data, rev, device) values (1, d, 1, left(dev, 20));
+    return 1;
+  end if;
+  update plan_private.interior set data = d, rev = rev + 1, device = left(dev, 20), updated_at = now()
+    where id = 1 and rev = r returning rev into n;
+  if n is null then return -1; end if;
+  return n;
+end $$;
+revoke all on function public.interior_get(text) from public;
+revoke all on function public.interior_put(text, jsonb, int, text) from public;
+grant execute on function public.interior_get(text) to anon, authenticated;
+grant execute on function public.interior_put(text, jsonb, int, text) to anon, authenticated;
