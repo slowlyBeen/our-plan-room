@@ -35,7 +35,7 @@ create or replace function public.plan_set_pass(p text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   if exists(select 1 from plan_private.cfg) then return false; end if;
-  if p is null or length(p) < 8 then raise exception 'short'; end if;
+  if p is null or p !~ '^[0-9]{6}$' then raise exception 'short'; end if;
   insert into plan_private.cfg(id, pass_hash) values (1, extensions.crypt(p, extensions.gen_salt('bf', 10)));
   return true;
 end $$;
@@ -88,7 +88,7 @@ begin
     delete from plan_private.fails where at < now() - interval '1 day';
     return 'wrong';
   end if;
-  delete from plan_private.fails;
+  delete from plan_private.fails where true;
   return 'ok';
 end $$;
 revoke all on function plan_private.check_pass(text) from public, anon, authenticated;
@@ -152,7 +152,7 @@ declare c text;
 begin
   c := plan_private.check_pass(p);
   if c <> 'ok' then return c; end if;
-  delete from plan_private.devices;
+  delete from plan_private.devices where true;
   return 'ok';
 end $$;
 
@@ -164,7 +164,7 @@ begin
   if c <> 'ok' then return c; end if;
   if n is null or n !~ '^[0-9]{6}$' then return 'short'; end if;
   update plan_private.cfg set pass_hash = extensions.crypt(n, extensions.gen_salt('bf', 10)) where id = 1;
-  delete from plan_private.devices;
+  delete from plan_private.devices where true;
   return 'ok';
 end $$;
 
