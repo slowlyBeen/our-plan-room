@@ -197,6 +197,19 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
 .ed-d{display:flex;gap:8px}
 .ed-d .field{flex:1;-webkit-appearance:none;appearance:none;display:block}
 .cm-item .ed{margin:8px 0 0}
+.pk{margin-top:8px;padding:12px;border:2px dashed var(--line);border-radius:8px}
+.pk label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.pk label>span{flex:1}
+.pk label small{flex:none;font-size:12px;color:var(--muted)}
+.pk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
+.pk .all{font-weight:700}
+.pk details{border-top:2px dashed var(--tab)}
+.pk summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-weight:700;list-style:none}
+.pk summary::-webkit-details-marker{display:none}
+.pk summary span{flex:1}
+.pk summary::after{content:'펼치기';font-size:12px;font-weight:400;color:var(--muted)}
+.pk details[open] summary::after{content:'접기'}
+.pk details label{margin-left:32px}
 .cm-panel{margin-top:14px;padding-top:12px;border-top:3px solid var(--edge);scroll-margin-bottom:100px}
 .cm-panel h3{margin:0;font-family:var(--font-h);font-weight:400;font-size:22px}
 .cm-item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:2px dashed var(--tab)}
@@ -303,11 +316,17 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
         <div class="sec"><h2 class="h">일정</h2><button class="btn sm" type="button" id="ev-new">+ 일정 추가</button></div>
         <div class="chips" role="group" aria-label="보기"><button class="nav" data-c="month">달력</button><button class="nav" data-c="up">앞으로</button><button class="nav" data-c="all">지난 것까지</button></div>
         <div id="cal-sub" hidden style="margin:8px 0 4px">
-          <div class="wrow"><button class="btn sub sm" type="button" id="cs-go">아이폰 캘린더에 구독하기</button></div>
+          <div class="wrow"><button class="btn sub sm" type="button" id="cs-go">아이폰 캘린더에 구독하기</button><button class="btn sub sm" type="button" id="pk-go">아이폰에 보낼 일정 고르기</button></div>
           <div id="cs-box" hidden>
             <div class="wrow" style="margin-top:8px"><a class="btn sm" id="cs-open" style="flex:1 0 96px;text-decoration:none">캘린더에 추가</a><button class="btn sub sm" type="button" id="cs-copy">주소 복사</button><button class="btn sub sm" type="button" id="cs-reset">주소 새로 만들기</button></div>
             <input class="field" id="cs-url" readonly aria-label="구독 주소" style="width:100%;margin-top:8px">
-            <p class="hint">일정 제목과 날짜를 보내요(금액·할 일 메모 제외). 단, 달력에서 직접 추가한 일정은 제목·내용·링크를 적은 그대로 보내요. 주소를 아는 사람은 누구나 볼 수 있으니 밖에 공유하지 마세요. 바뀐 일정은 아이폰이 새로 가져갈 때 반영돼서 바로는 아닐 수 있어요.</p>
+            <p class="hint">고른 일정의 제목과 날짜를 보내요(금액·할 일 메모 제외). 단, 달력에서 직접 추가한 일정은 제목·내용·링크를 적은 그대로 보내요. 주소를 아는 사람은 누구나 볼 수 있으니 밖에 공유하지 마세요. 바뀐 일정은 아이폰이 새로 가져갈 때 반영돼서 바로는 아닐 수 있어요.</p>
+          </div>
+          <div class="pk" id="pk" hidden>
+            <label class="all"><input type="checkbox" id="pk-all"><span>전체 선택</span><small class="num" id="pk-n"></small></label>
+            <div id="pk-list"></div>
+            <p class="hint" style="margin-bottom:10px">체크한 일정만 아이폰으로 보내요. 구독 주소가 하나라서 둘이 같은 목록을 받아요. 나중에 새로 생긴 일정은 체크된 상태로 시작해요.</p>
+            <div class="wrow"><button class="btn sm" type="button" id="pk-save">저장</button><button class="btn sub sm" type="button" id="pk-close">닫기</button></div>
           </div>
           <div id="cs-msg" aria-live="polite"></div>
         </div>
@@ -488,10 +507,10 @@ const WEDDEF=[
 ['w49','g','축의금 정리','마무리','',0],['w50','g','감사 인사 연락','마무리','',0],['w51','g','결혼 예산 최종 정산','마무리','',0]];
 const ST={a:['6~12개월 전',12,6],b:['4~6개월 전',6,4],c:['2~3개월 전',3,2],d:['1~2개월 전',2,1],e:['1개월 전',1,.25],f:['1~2주 전',.5,.25],g:['결혼 후',0,-1]};
 const blank=()=>({ver:2,ex:true,meta:{title:'나 ♥ 짝꿍의 계획 노트',place:'',close:'',con:''},v:{...DEF},log:{},home:[],wed:WEDDEF.map(r=>[...r]),
-  w:{date:'',mine:1000,partner:1000,goal:3000,months:5,items:[['웨딩홀',0,0],['스드메',0,0],['신혼여행',0,0]],hall:{name:'',time:'',n:0,p:0,r:0},gift:{a:0,b:0},pay:[]},targets:[],done:{},who:{},ev:[],f:'all',c:'up'});
+  w:{date:'',mine:1000,partner:1000,goal:3000,months:5,items:[['웨딩홀',0,0],['스드메',0,0],['신혼여행',0,0]],hall:{name:'',time:'',n:0,p:0,r:0},gift:{a:0,b:0},pay:[]},targets:[],done:{},who:{},ev:[],calOff:[],f:'all',c:'up'});
 function norm(o){const b=blank();if(!o||typeof o!=='object')return b;
   const r={...b,...o,targets:Array.isArray(o.targets)?o.targets:[],meta:{...b.meta,...(o.meta||{})},v:{...b.v,...(o.v||{})},w:{...b.w,...(o.w||{}),hall:{...b.w.hall,...((o.w||{}).hall||{})},gift:{...b.w.gift,...((o.w||{}).gift||{})},pay:Array.isArray((o.w||{}).pay)?o.w.pay:[]},log:o.log||{},done:o.done||{},who:o.who||{}};
-  if(!Array.isArray(r.ev))r.ev=[];if(!Array.isArray(r.home))r.home=[];if(!Array.isArray(r.wed))r.wed=b.wed;
+  if(!Array.isArray(r.ev))r.ev=[];if(!Array.isArray(r.calOff))r.calOff=[];if(!Array.isArray(r.home))r.home=[];if(!Array.isArray(r.wed))r.wed=b.wed;
   if(!o.ver&&o.v){/* v1(아티팩트 첫 버전) 데이터 옮기기 */const s=SEED?norm(SEED):b;
     r.home=s.home.concat((o.custom||[]).map(c=>[c.id,c.date||'',c.t,''])); r.wed=s.wed;r.meta=s.meta;r.log=s.log;r.done={...s.done,...(o.done||{})};
     r.v={...s.v,...o.v,first:o.v.dec??s.v.first,pc:Math.min(2000,o.v.parents??0),pb:Math.max(0,(o.v.parents??0)-2000)};r.ver=2;r.ex=false}
@@ -664,16 +683,17 @@ let CV='month',CM=new Date(T0.getFullYear(),T0.getMonth(),1),sel='',editId='';
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const safeUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
 const CLS={'내 일정':'c-my','결혼':'c-wed','집':'c-home','결제':'c-pay','중요':'c-key'};
+/* uid는 구독 피드(feed.js)와 같아야 한다. S.calOff = 아이폰에 보내지 않을 uid */
 function calEvents(){
-  const A=items(),E=[];
-  (S.ev||[]).forEach(v=>{if(!ok(v.s))return;const d=pd(v.s),to=ok(v.e)&&v.e>v.s?pd(v.e):d;E.push({d,to,t:v.t,cat:'내 일정',id:v.id,m:v.m,u:v.u})});
-  A.h.forEach(i=>ok(i.date)&&E.push({d:pd(i.date),t:i.t,cat:'집',done:S.done[i.id],todo:i.id,memo:i.memo}));
-  A.w.forEach(i=>{const d=ok(i.date)?pd(i.date):wStart(i.st);if(d)E.push({d,t:i.t+(ok(i.date)?'':' (시작)'),cat:'결혼',done:S.done[i.id],todo:i.id,memo:i.memo})});
-  if(ok(S.meta.con))E.push({d:pd(S.meta.con),t:'매매 계약일',cat:'중요'});
-  if(ok(S.meta.close))E.push({d:pd(S.meta.close),t:'잔금일',cat:'중요'});
-  if(ok(S.w.date)){const h=S.w.hall||{};E.push({d:pd(S.w.date),t:'결혼식'+(h.time?' '+h.time:'')+(h.name?' · '+h.name:''),cat:'중요'})}
-  (S.w.pay||[]).forEach(q=>{if(ok(q[0]))E.push({d:pd(q[0]),t:`${q[1]} ${q[2]}`+(+q[3]?' '+won(q[3]):''),cat:'결제',done:!!q[4]})});
-  months().forEach(m=>E.push({d:pd(m.k+'-'+String(S.v.payday||10).padStart(2,'0')),t:`${m.lab} 저축 ${m.plan}`+(m.act!=null&&m.act!==''?` → 실제 ${m.act}`:''),cat:'저축',done:m.act!=null&&m.act!==''}));
+  const A=items(),E=[],seen={};
+  (S.ev||[]).forEach(v=>{if(!ok(v.s))return;const d=pd(v.s),to=ok(v.e)&&v.e>v.s?pd(v.e):d;E.push({d,to,t:v.t,cat:'내 일정',uid:'ev-'+v.id,id:v.id,m:v.m,u:v.u})});
+  A.h.forEach(i=>ok(i.date)&&E.push({d:pd(i.date),t:i.t,cat:'집',uid:'home-'+i.id,done:S.done[i.id],todo:i.id,memo:i.memo}));
+  A.w.forEach(i=>{const d=ok(i.date)?pd(i.date):wStart(i.st);if(d)E.push({d,t:i.t+(ok(i.date)?'':' (시작)'),cat:'결혼',uid:'wed-'+i.id,done:S.done[i.id],todo:i.id,memo:i.memo})});
+  if(ok(S.meta.con))E.push({d:pd(S.meta.con),t:'매매 계약일',cat:'중요',uid:'contract'});
+  if(ok(S.meta.close))E.push({d:pd(S.meta.close),t:'잔금일',cat:'중요',uid:'close'});
+  if(ok(S.w.date)){const h=S.w.hall||{};E.push({d:pd(S.w.date),t:'결혼식'+(h.time?' '+h.time:'')+(h.name?' · '+h.name:''),cat:'중요',uid:'wedding'})}
+  (S.w.pay||[]).forEach(q=>{if(!ok(q[0]))return;const k='pay-'+q[1]+'-'+q[2];seen[k]=(seen[k]||0)+1;E.push({uid:k+'-'+seen[k],d:pd(q[0]),t:`${q[1]} ${q[2]}`+(+q[3]?' '+won(q[3]):''),cat:'결제',done:!!q[4]})});
+  months().forEach(m=>E.push({uid:'save-'+m.k,d:pd(m.k+'-'+String(S.v.payday||10).padStart(2,'0')),t:`${m.lab} 저축 ${m.plan}`+(m.act!=null&&m.act!==''?` → 실제 ${m.act}`:''),cat:'저축',done:m.act!=null&&m.act!==''}));
   E.forEach(e=>e.to=e.to||e.d);
   return E.sort((a,b)=>a.d-b.d||b.to-a.to)}
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
@@ -712,6 +732,30 @@ function renderCal(){
     const going=e.d<T0&&e.to>=T0;
     h+=`<li><div class="d">${e.d.getDate()}<small>${'일월화수목금토'[e.d.getDay()]} · ${going?'진행 중':ddl(dd(e.d))}</small></div><div><span class="${e.done?'done':''}">${esc(e.t)}</span><div class="hint" style="margin:0">${e.cat}${e.to>e.d?` · ${md(e.d)} ~ ${md(e.to)}`:''}</div>${extra(e)}${e.id?`<div>${editBtn(e)}</div>`:''}</div></li>`});
   $('c-list').innerHTML=(h?h+'</ul>':'<div class="note">날짜가 있는 일이 아직 없어요. 위의 "+ 일정 추가"로 넣어 보세요.</div>')}
+/* 아이폰에 보낼 일정 고르기 */
+let PK=null; /* 체크를 뺀 uid (저장 전) */
+const PKCAT=['중요','내 일정','집','결혼','결제','저축'];
+function pkOpen(){
+  PK=new Set(S.calOff);const E=calEvents();
+  $('pk-list').innerHTML=PKCAT.map(c=>{const L=E.filter(e=>e.cat===c);return L.length?`<details><summary><input type="checkbox" data-pkcat="${c}" aria-label="${c} 전체"><span>${c}</span><small class="num" data-pkn="${c}"></small></summary>${L.map(e=>`<label><input type="checkbox" data-pk="${esc(e.uid)}" data-pkin="${c}"${PK.has(e.uid)?'':' checked'}><span>${esc(e.t)}</span><small class="num">${md(e.d)}${e.to>e.d?'~'+md(e.to):''}</small></label>`).join('')}</details>`:''}).join('');
+  $('pk').hidden=false;pkSync()}
+function pkSync(){
+  const all=[...document.querySelectorAll('[data-pk]')],put=(box,L)=>{const n=L.filter(x=>x.checked).length;box.checked=n>0&&n===L.length;box.indeterminate=n>0&&n<L.length;return `${n} / ${L.length}`};
+  document.querySelectorAll('[data-pkcat]').forEach(b=>{const c=b.dataset.pkcat;document.querySelector(`[data-pkn="${c}"]`).textContent=put(b,all.filter(x=>x.dataset.pkin===c))});
+  $('pk-n').textContent=put($('pk-all'),all)+'개'}
+const pkClose=()=>{PK=null;$('pk').hidden=true;$('pk-list').innerHTML=''};
+async function pkSave(){
+  if(!PK)return;const off=new Set(),shown=new Set();
+  document.querySelectorAll('[data-pk]').forEach(x=>{shown.add(x.dataset.pk);if(!x.checked)off.add(x.dataset.pk)});
+  $('pk-save').disabled=true;
+  try{if(CLOUD&&!(await pull()))return;
+    S.calOff=[...S.calOff.filter(u=>!shown.has(u)),...off];touch();render();pkClose();toast(`아이폰에 ${shown.size-off.size}개를 보내요`)}
+  finally{$('pk-save').disabled=false}}
+$('pk').addEventListener('change',e=>{const t=e.target,set=(L,v)=>L.forEach(x=>x.checked=v);
+  if(t.id==='pk-all')set(document.querySelectorAll('[data-pk]'),t.checked);
+  if(t.dataset.pkcat)set(document.querySelectorAll(`[data-pkin="${t.dataset.pkcat}"]`),t.checked);
+  pkSync()});
+$('pk-go').onclick=()=>PK?pkClose():pkOpen();$('pk-close').onclick=pkClose;$('pk-save').onclick=pkSave;
 const evMsg=t=>$('ev-msg').innerHTML=t?`<div class="note err">${esc(t)}</div>`:'';
 function evFill(v){editId=v?v.id:'';evMsg('');
   $('ev-mode').textContent=v?'일정 수정':'새 일정';$('ev-del').hidden=!v;
@@ -813,7 +857,7 @@ let first=false;
 const PASS_RULE='비밀번호는 12자 이상이고, 숫자로만 만들 수 없어요. 너무 길어도 안 돼요(영문 72자까지).';
 const goodPass=p=>[...p].length>=12&&new TextEncoder().encode(p).length<=72&&!/^\d+$/.test(p);
 function gateMode(){return rpc('plan_status',{}).then(j=>{first=!(j&&j.has_pass);$('g-p2').hidden=!first;$('g-go').textContent=first?'비밀번호 정하고 시작':'들어가기';$('g-lead').textContent=first?'처음이에요! 둘이 같이 쓸 12자 이상 비밀번호를 정해 주세요.':'비밀번호를 넣어 주세요. 이 기기에서는 다음부터 안 물어봐요.'}).catch(()=>gmsg('저장소에 연결이 안 돼요. 잠시 뒤 다시 열어 주세요.',1))}
-function lock(m){PASS=null;ED=null;if(sel||editId)evClose();const cb=$('cs-box');if(cb){cb.hidden=true;$('cs-go').hidden=false;$('cs-url').value='';$('cs-open').removeAttribute('href')}try{localStorage.removeItem(KEY+'-t');localStorage.removeItem('interior3d-floor')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
+function lock(m){PASS=null;ED=null;pkClose();if(sel||editId)evClose();const cb=$('cs-box');if(cb){cb.hidden=true;$('cs-go').hidden=false;$('cs-url').value='';$('cs-open').removeAttribute('href')}try{localStorage.removeItem(KEY+'-t');localStorage.removeItem('interior3d-floor')}catch(e){}ready=false;$('gate').hidden=false;$('g-p1').value='';gateMode().then(()=>{if(m)gmsg(m,1)})}
 const gmsg=(t,e)=>$('g-msg').innerHTML=`<div class="note${e?' err':''}" style="margin-top:12px">${esc(t)}</div>`;
 if(CLOUD){$('where').textContent='둘이 같이 쓰는 저장소';$('acct').hidden=false;$('sec').hidden=false;$('b-reset').hidden=true;$('foot-w').textContent='기록은 비밀번호를 아는 두 사람이 같이 보는 저장소에 저장돼요.';
   const csMsg=(t,e)=>$('cs-msg').innerHTML=t?`<div class="note${e?' err':''}" style="margin-top:8px">${esc(t)}</div>`:'';
