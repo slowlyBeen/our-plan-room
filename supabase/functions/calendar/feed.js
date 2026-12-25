@@ -1,4 +1,5 @@
-// index.html의 일정 탭(renderCal)과 같은 규칙으로 일정을 만듭니다. 금액·메모는 내보내지 않습니다.
+// index.html의 일정 탭(calEvents)과 같은 규칙으로 일정을 만듭니다. 금액·할 일 메모는 내보내지 않습니다.
+// 달력에서 직접 추가한 일정(S.ev)만 제목·내용·링크를 적은 그대로 내보냅니다.
 // ST: 결혼 할 일의 시기 구간 [시작, 끝] (결혼식 몇 달 전). index.html과 같이 고쳐야 합니다.
 const ST = { a: [12, 6], b: [6, 4], c: [3, 2], d: [2, 1], e: [1, .25], f: [.5, .25], g: [0, -1] };
 const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
@@ -14,9 +15,17 @@ export function scrub(t) {
     .replace(/\s{2,}/g, ' ').trim();
 }
 
+// http(s) 주소만 내보냅니다. URL로 다시 만들면 줄바꿈 같은 글자가 남지 않습니다.
+const link = (u) => {
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; }
+};
+
 export function events(S, today) {
   const E = [], done = S.done || {}, w = S.w || {}, meta = S.meta || {}, v = S.v || {};
   const add = (uid, date, title, cat, isDone, time) => E.push({ uid, date, title: scrub(title), cat, done: !!isDone, time });
+  for (const v of S.ev || []) if (ok(v.s)) {
+    E.push({ uid: 'ev-' + v.id, date: v.s, end: ok(v.e) && v.e > v.s ? v.e : v.s, title: String(v.t ?? ''), cat: '내 일정', done: false, memo: v.m, url: link(v.u) });
+  }
   for (const r of S.home || []) if (ok(r[1])) add('home-' + r[0], r[1], r[2], '집', done[r[0]]);
   for (const r of S.wed || []) {
     let date = ok(r[6]) ? r[6] : null, title = r[2];
@@ -48,7 +57,7 @@ export function events(S, today) {
   return E.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1');
 // iCalendar는 한 줄이 75바이트를 넘으면 접어야 합니다.
 const fold = (line) => {
   const enc = new TextEncoder(); let out = '', cur = '', size = 0;
@@ -72,9 +81,11 @@ export function ics(S, now) {
       const s = new Date(`${e.date}T${e.time.padStart(5, '0')}:00+09:00`);
       L.push('DTSTART:' + stamp(s), 'DTEND:' + stamp(new Date(s.getTime() + 2 * 3600e3)));
     } else {
-      const n = utc(e.date); n.setUTCDate(n.getUTCDate() + 1);
+      const n = utc(e.end || e.date); n.setUTCDate(n.getUTCDate() + 1);
       L.push('DTSTART;VALUE=DATE:' + compact(e.date), 'DTEND;VALUE=DATE:' + compact(iso(n)), 'TRANSP:TRANSPARENT');
     }
+    if (e.memo) L.push('DESCRIPTION:' + esc(e.memo));
+    if (e.url) L.push('URL:' + e.url);
     L.push('SUMMARY:' + esc((e.done ? '✓ ' : '') + e.title), 'CATEGORIES:' + esc(e.cat), 'END:VEVENT');
   }
   L.push('END:VCALENDAR');
