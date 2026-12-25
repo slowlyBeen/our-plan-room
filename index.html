@@ -189,6 +189,9 @@ textarea.field{height:120px;padding:10px 14px;resize:vertical;font-size:14px}
 .cm-bar.done{opacity:.55;text-decoration:line-through}
 .cm-more{margin:0;background:none;color:var(--muted);text-align:center}
 .c-my{background:var(--accent);color:#fff}.c-wed{background:#F6D3CB}.c-home{background:#CFE3C8}.c-pay{background:#F9E3A1}.c-key{background:var(--ink);color:#fff}
+.dt-edit{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px 36px}
+.dt-edit .field{flex:1 1 100%;-webkit-appearance:none;appearance:none;display:block;height:44px}
+.cm-item .dt-edit{margin:8px 0 0}
 .cm-panel{margin-top:14px;padding-top:12px;border-top:3px solid var(--edge);scroll-margin-bottom:100px}
 .cm-panel h3{margin:0;font-family:var(--font-h);font-weight:400;font-size:22px}
 .cm-item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:2px dashed var(--tab)}
@@ -613,12 +616,25 @@ const WHO=['정하기','나','짝꿍','둘이'];
 const opened=new Set();
 const more=id=>(S.detail?.[id]||[]).map(([t,b,cp],n)=>{const k=id+':'+n;return `<details class="more" data-d="${esc(k)}" ${opened.has(k)?'open':''}><summary>${esc(t)}</summary><div>${esc(b)}</div>${cp?`<button class="btn sub sm" type="button" data-copy="${esc(k)}">복사</button>`:''}</details>`}).join('');
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k)opened[e.target.open?'add':'delete'](k)},true);
+/* 할 일 날짜 바꾸기: 집은 home[1], 결혼은 wed[6] (비우면 시기 구간으로 돌아감) */
+let dtId='',dtVal='';
+const dtFind=id=>{for(const [key,col] of [['home',1],['wed',6]]){const row=S[key].find(r=>r[0]===id);if(row)return{key,col,row}}return null};
+const dtBtn=id=>`<button class="pill" type="button" data-dt="${esc(id)}">날짜 ✎</button>`;
+const dtBox=id=>{if(dtId!==id)return'';const f=dtFind(id);if(!f)return'';return `<div class="dt-edit"><input class="field" type="date" data-dtv value="${esc(dtVal)}" aria-label="${esc(f.row[2])} 날짜"><button class="btn sm" type="button" data-dtsave>저장</button>${ok(f.row[f.col])?`<button class="btn sub sm" type="button" data-dtclear>${f.key==='wed'?'기간으로 되돌리기':'날짜 지우기'}</button>`:''}<button class="btn sub sm" type="button" data-dtclose>닫기</button></div>`};
+function dtOpen(id){const f=dtFind(id);if(!f)return;const d=f.key==='wed'?wStart(f.row[1]):null;
+  dtId=dtId===id?'':id;dtVal=ok(f.row[f.col])?f.row[f.col]:d?isoD(d):'';renderTodo();renderCal();renderHome()}
+async function dtSave(val){
+  const id=dtId;if(CLOUD&&!(await pull()))return;
+  const f=dtFind(id);dtId='';if(!f){render();return}
+  const old=f.row[f.col]||'';f.row[f.col]=val;touch();
+  if(val&&sel){sel=val;const d=pd(val);CM=new Date(d.getFullYear(),d.getMonth(),1)}
+  render();toast(val?'날짜를 바꿨어요':'날짜를 지웠어요',()=>{const g=dtFind(id);if(g)g.row[g.col]=old})}
 function li(it){
   const done=!!S.done[it.id];let when='',late=false;
   if(it.k==='home'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
   if(it.k==='wed'&&ok(it.date)){const n=dd(pd(it.date));when=fmt(pd(it.date))+' · '+ddl(n);late=!done&&n<0}
   else if(it.k==='wed'){const a=wStart(it.st),b=wEnd(it.st);when=it.st==='g'?'결혼 후':a?`${fmt(a)} ~ ${fmt(b)}`:ST[it.st][0];late=!done&&b&&it.st!=='g'&&b<T0}
-  return `<li class="item"><label><input type="checkbox" data-id="${esc(it.id)}" ${done?'checked':''}><span>${esc(it.t)}</span><button class="x" data-rm="${esc(it.id)}" aria-label="${esc(it.t)} 지우기">×</button></label><div class="meta"><span class="${late?'over':''}">${esc(when)}${late?' · 지남':''}</span><span>· ${esc(it.cat)}</span>${it.cash?'<span class="pill warn">돈 주의</span>':''}<button class="pill" data-who="${esc(it.id)}">담당 ${WHO[S.who[it.id]||0]}</button></div>${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}${more(it.id)}</li>`}
+  return `<li class="item"><label><input type="checkbox" data-id="${esc(it.id)}" ${done?'checked':''}><span>${esc(it.t)}</span><button class="x" data-rm="${esc(it.id)}" aria-label="${esc(it.t)} 지우기">×</button></label><div class="meta"><span class="${late?'over':''}">${esc(when)}${late?' · 지남':''}</span><span>· ${esc(it.cat)}</span>${it.cash?'<span class="pill warn">돈 주의</span>':''}<button class="pill" data-who="${esc(it.id)}">담당 ${WHO[S.who[it.id]||0]}</button>${dtBtn(it.id)}</div>${dtBox(it.id)}${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}${more(it.id)}</li>`}
 function renderTodo(){
   const A=items(),all=[...A.h,...A.w],dn=all.filter(i=>S.done[i.id]).length,f=S.f,keep=i=>f!=='open'||!S.done[i.id];
   $('t-count').textContent=`${dn} / ${all.length} 완료`;const p=all.length?dn/all.length*100:0;
@@ -637,8 +653,8 @@ const CLS={'내 일정':'c-my','결혼':'c-wed','집':'c-home','결제':'c-pay',
 function calEvents(){
   const A=items(),E=[];
   (S.ev||[]).forEach(v=>{if(!ok(v.s))return;const d=pd(v.s),to=ok(v.e)&&v.e>v.s?pd(v.e):d;E.push({d,to,t:v.t,cat:'내 일정',id:v.id,m:v.m,u:v.u})});
-  A.h.forEach(i=>ok(i.date)&&E.push({d:pd(i.date),t:i.t,cat:'집',done:S.done[i.id]}));
-  A.w.forEach(i=>{const d=ok(i.date)?pd(i.date):wStart(i.st);if(d)E.push({d,t:i.t+(ok(i.date)?'':' (시작)'),cat:'결혼',done:S.done[i.id]})});
+  A.h.forEach(i=>ok(i.date)&&E.push({d:pd(i.date),t:i.t,cat:'집',done:S.done[i.id],todo:i.id}));
+  A.w.forEach(i=>{const d=ok(i.date)?pd(i.date):wStart(i.st);if(d)E.push({d,t:i.t+(ok(i.date)?'':' (시작)'),cat:'결혼',done:S.done[i.id],todo:i.id})});
   if(ok(S.meta.con))E.push({d:pd(S.meta.con),t:'매매 계약일',cat:'중요'});
   if(ok(S.meta.close))E.push({d:pd(S.meta.close),t:'잔금일',cat:'중요'});
   if(ok(S.w.date)){const h=S.w.hall||{};E.push({d:pd(S.w.date),t:'결혼식'+(h.time?' '+h.time:'')+(h.name?' · '+h.name:''),cat:'중요'})}
@@ -669,7 +685,7 @@ function renderGrid(E){
 function renderDay(E){
   if(!sel){$('cm-day').innerHTML='';return}
   const d=pd(sel),L=E.filter(e=>e.d<=d&&e.to>=d);
-  $('cm-day').innerHTML=`<h3>${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</h3>`+(L.map(e=>`<div class="cm-item"><div><span class="${e.done?'done':''}">${esc(e.t)}</span><div class="hint" style="margin:0">${e.cat}${e.to>e.d?` · ${md(e.d)} ~ ${md(e.to)}`:''}</div>${extra(e)}</div>${editBtn(e)}</div>`).join('')||'<p class="hint">이날 일정은 아직 없어요.</p>')}
+  $('cm-day').innerHTML=`<h3>${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</h3>`+(L.map(e=>`<div class="cm-item"><div><span class="${e.done?'done':''}">${esc(e.t)}</span><div class="hint" style="margin:0">${e.cat}${e.to>e.d?` · ${md(e.d)} ~ ${md(e.to)}`:''}</div>${extra(e)}${e.todo?dtBox(e.todo):''}</div>${editBtn(e)}${e.todo?dtBtn(e.todo):''}</div>`).join('')||'<p class="hint">이날 일정은 아직 없어요.</p>')}
 function renderCal(){
   const E=calEvents();
   document.querySelectorAll('[data-c]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.c===CV));
@@ -735,7 +751,7 @@ const msg=(t,err)=>$('b-msg').innerHTML=`<div class="note${err?' err':''}" style
 function load(txt){try{const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.v)throw 0;const prev=JSON.stringify(S);S=norm({floorplan:S.floorplan,...o});S.ex=false;render();msg('불러왔어요.');toast('백업을 불러왔어요',()=>{S=norm(JSON.parse(prev))})}catch(e){msg('백업 형식이 아니에요. 내보낸 글자 전체를 그대로 붙여넣어 주세요.',1)}}
 const dump=()=>JSON.stringify({...S,saved:new Date().toLocaleString('ko-KR')},null,1);
 
-document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k,wk=t.dataset.w,mk=t.dataset.m;
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.dtv!=null){dtVal=t.value;return}const k=t.dataset.k,wk=t.dataset.w,mk=t.dataset.m;
   if(k){if(k==='start'){if(t.value){S.v.start=t.value;touch();render()}return}const n=parseFloat(t.value);if(!isNaN(n)){S.v[k]=n;touch();renderMoney();renderWed();renderHome();save()}}
   if(wk){const n=parseFloat(t.value);if(!isNaN(n)){S.w[wk]=n;touch();renderWed();save()}}
   if(mk){S.meta[mk]=t.value;touch();if(mk==='title'||mk==='place'){renderHome();renderMoney();save()}else render()}
@@ -755,6 +771,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.f){S.f=b.dataset.f;render()}
   if(b.dataset.c){CV=b.dataset.c;renderCal()}
   if(b.dataset.day)evOpen(b.dataset.day);
+  if(b.dataset.dt){e.preventDefault();dtOpen(b.dataset.dt)}
+  if(b.dataset.dtsave!=null){const v=b.parentElement.querySelector('[data-dtv]').value;if(ok(v))dtSave(v);else toast('날짜를 골라 주세요')}
+  if(b.dataset.dtclear!=null)dtSave('');
+  if(b.dataset.dtclose!=null)dtOpen(dtId);
   if(b.dataset.ev)evOpen('',b.dataset.ev);
   if(b.id==='ev-new')evOpen(sel||isoD(T0));
   if(b.id==='ev-close')evClose();
