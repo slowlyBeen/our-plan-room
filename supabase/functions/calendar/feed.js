@@ -54,7 +54,9 @@ export function events(S, today) {
     const day = String(v.payday || 10).padStart(2, '0');
     add('save-' + k, `${k}-${day}`, `${d.getUTCMonth() + 1}월 저축`, '저축', L.s != null && L.s !== '');
   }
-  return E.sort((a, b) => a.date.localeCompare(b.date));
+  // S.calOff: '아이폰에 보낼 일정 고르기'에서 체크를 뺀 uid
+  const off = new Set(S.calOff || []);
+  return E.filter((e) => !off.has(e.uid)).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1');
