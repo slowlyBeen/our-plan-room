@@ -3,6 +3,7 @@
 // ST: 결혼 할 일의 시기 구간 [시작, 끝] (결혼식 몇 달 전). index.html과 같이 고쳐야 합니다.
 const ST = { a: [12, 6], b: [6, 4], c: [3, 2], d: [2, 1], e: [1, .25], f: [.5, .25], g: [0, -1] };
 const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const okT = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || '');
 const utc = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const iso = (d) => d.toISOString().slice(0, 10);
 
@@ -21,19 +22,20 @@ const link = (u) => {
 };
 
 export function events(S, today) {
-  const E = [], done = S.done || {}, w = S.w || {}, meta = S.meta || {}, v = S.v || {};
-  const add = (uid, date, title, cat, isDone, time) => E.push({ uid, date, title: scrub(title), cat, done: !!isDone, time });
+  const E = [], done = S.done || {}, w = S.w || {}, meta = S.meta || {}, v = S.v || {}, tm = S.tm || {};
+  const add = (uid, date, title, cat, isDone, time) => E.push({ uid, date, title: scrub(title), cat, done: !!isDone, time, hours: uid === 'wedding' ? 2 : 1 });
   for (const v of S.ev || []) if (ok(v.s)) {
-    E.push({ uid: 'ev-' + v.id, date: v.s, end: ok(v.e) && v.e > v.s ? v.e : v.s, title: String(v.t ?? ''), cat: '내 일정', done: false, memo: v.m, url: link(v.u) });
+    E.push({ uid: 'ev-' + v.id, date: v.s, end: ok(v.e) && v.e > v.s ? v.e : v.s, title: String(v.t ?? ''), cat: '내 일정', done: false,
+      time: okT(v.h) ? v.h : null, endTime: okT(v.h) && okT(v.g) ? v.g : null, hours: 1, memo: v.m, url: link(v.u) });
   }
-  for (const r of S.home || []) if (ok(r[1])) add('home-' + r[0], r[1], r[2], '집', done[r[0]]);
+  for (const r of S.home || []) if (ok(r[1])) add('home-' + r[0], r[1], r[2], '집', done[r[0]], okT(tm[r[0]]) ? tm[r[0]] : null);
   for (const r of S.wed || []) {
     let date = ok(r[6]) ? r[6] : null, title = r[2];
     if (!date && ok(w.date) && r[1] !== 'g' && ST[r[1]]) {
       const d = utc(w.date); d.setUTCDate(d.getUTCDate() - Math.round(ST[r[1]][0] * 30.4));
       date = iso(d); title += ' (시작)';
     }
-    if (date) add('wed-' + r[0], date, title, '결혼', done[r[0]]);
+    if (date) add('wed-' + r[0], date, title, '결혼', done[r[0]], ok(r[6]) && okT(tm[r[0]]) ? tm[r[0]] : null);
   }
   if (ok(meta.con)) add('contract', meta.con, '매매 계약일', '중요');
   if (ok(meta.close)) add('close', meta.close, '잔금일', '중요');
@@ -80,8 +82,10 @@ export function ics(S, now) {
   for (const e of events(S, today)) {
     L.push('BEGIN:VEVENT', `UID:${encodeURIComponent(e.uid)}@our-plan-room`, 'DTSTAMP:' + stamp(now));
     if (e.time) {
-      const s = new Date(`${e.date}T${e.time.padStart(5, '0')}:00+09:00`);
-      L.push('DTSTART:' + stamp(s), 'DTEND:' + stamp(new Date(s.getTime() + 2 * 3600e3)));
+      // 끝 시간이 없으면 시작 시간에서 hours만큼 (여러 날이면 마지막 날 기준)
+      const at = (d, t) => new Date(`${d}T${t.padStart(5, '0')}:00+09:00`);
+      const last = e.end || e.date, end = e.endTime ? at(last, e.endTime) : new Date(at(last, e.time).getTime() + e.hours * 3600e3);
+      L.push('DTSTART:' + stamp(at(e.date, e.time)), 'DTEND:' + stamp(end));
     } else {
       const n = utc(e.end || e.date); n.setUTCDate(n.getUTCDate() + 1);
       L.push('DTSTART;VALUE=DATE:' + compact(e.date), 'DTEND;VALUE=DATE:' + compact(iso(n)), 'TRANSP:TRANSPARENT');
